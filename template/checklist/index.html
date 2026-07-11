@@ -264,8 +264,18 @@
 <div class="toast" id="toast"></div>
 <a class="df-badge" href="https://deerflow.tech" target="_blank" rel="noopener">✦ Created by Deerflow</a>
 <script>
+// ===== REVIEW OUTPUT (điền khi clone file này ra review_output/) =====
+// File này là TEMPLATE. Quy trình review: copy sang review_output/REVIEW-<scope>-<YYYY-MM-DD>.html
+// rồi điền 2 biến dưới đây trong bản copy (KHÔNG sửa template gốc):
+// - REVIEW_META: { date:"2026-07-11", scope:"backend"|"frontend"|"full", note:"review PR #12" }
+// - REVIEW_STATE: các mục ĐẠT, id = "<chỉ số group>-<chỉ số item>" theo thứ tự trong DATA (đều tính từ 0).
+//   Vd: { "0-0": true, "0-2": true } = group đầu tiên, item 1 và 3 đạt.
+// Tick nhúng ở đây hiển thị ngay khi mở file; tick tay thêm trên trình duyệt chỉ lưu localStorage (không ghi ngược vào file).
+const REVIEW_META = { date: "", scope: "", note: "" };
+const REVIEW_STATE = {};
+
 // r=🔴 chặn merge · a=🟠 nên sửa · y=🟡 tốt nếu có
-// Nội dung đồng bộ 1:1 với CHECKLIST-AUDIT.md — sửa ở đó trước rồi cập nhật lại đây.
+// Nội dung đồng bộ 1:1 với CHECKLIST-AUDIT.md (+ backend/, frontend/, other/) — sửa ở đó trước rồi cập nhật lại đây.
 const DATA = [
   // ===== 1. BACKEND — NestJS =====
   { icon:"🧩", role:"be", title:"1.1 Backend — Kiến trúc & Module", items:[
@@ -521,7 +531,8 @@ const DATA = [
   ]},
 ];
 
-const KEY = "reviewradar-checklist-v2";
+// Mỗi bản review có key localStorage riêng để các file clone không giẫm tiến độ của nhau
+const KEY = "reviewradar-checklist-v2" + (REVIEW_META.date ? "-" + (REVIEW_META.scope||"review") + "-" + REVIEW_META.date : "");
 const LVL = {
   r:{cls:"lvl-red",   badge:"🔴 CHẶN"},
   a:{cls:"lvl-amber", badge:"🟠 NÊN SỬA"},
@@ -539,7 +550,8 @@ let filter = "all";
 let query = "";
 let role = "all";
 
-function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
+// Tick nhúng trong file (REVIEW_STATE) là nền; tick tay trên trình duyệt (localStorage) đè lên trên
+function load(){ try{ return Object.assign({}, REVIEW_STATE, JSON.parse(localStorage.getItem(KEY)) || {}); }catch(e){ return Object.assign({}, REVIEW_STATE); } }
 function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
 function idOf(g,i){ return g+"-"+i; }
 
@@ -689,7 +701,7 @@ document.getElementById("search").addEventListener("input", e => {
 // reset
 document.getElementById("resetBtn").addEventListener("click", () => {
   if(confirm("Đặt lại toàn bộ tiến độ đã tick?")){
-    state = {}; save(); build(); refresh(); applyFilter(); toast("Đã đặt lại tiến độ");
+    state = Object.assign({}, REVIEW_STATE); save(); build(); refresh(); applyFilter(); toast("Đã đặt lại tiến độ (giữ tick nhúng của bản review)");
   }
 });
 // mobile menu
@@ -699,6 +711,14 @@ document.getElementById("menuBtn").addEventListener("click", () => { sidebar.cla
 backdrop.addEventListener("click", () => { sidebar.classList.remove("open"); backdrop.classList.remove("show"); });
 
 // init
+// Nếu là bản review (đã điền REVIEW_META) thì hiện thông tin review trên tiêu đề
+if(REVIEW_META.date){
+  const t = document.querySelector(".page-title");
+  const s = document.querySelector(".page-sub");
+  if(t) t.textContent = "Kết quả review — " + (REVIEW_META.scope || "full") + " · " + REVIEW_META.date;
+  if(s) s.innerHTML = (REVIEW_META.note ? REVIEW_META.note + " · " : "") +
+    "Bản clone từ <b>template/checklist</b>. Mục đã tick = ĐẠT tại thời điểm review; mục chưa tick xem báo cáo finding kèm theo.";
+}
 build(); refresh(); applyFilter();
 </script>
 </body>

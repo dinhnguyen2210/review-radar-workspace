@@ -15,7 +15,7 @@ ReviewRadar is a multi-channel review management MVP for Vietnamese F&B business
 
 **Naming rule (English only, both repos):** directory names, file names, route slugs, and code identifiers (variables, functions, classes, components, types) must be in **English**. Vietnamese belongs only in comments, docs/content, and UI strings. (Frontend: the legacy `/huong-dan` slug permanently redirects to `/guide`.)
 
-**Git rules:** code changes are committed inside the individual repo directory — a change that touches both sides means two commits in two repos. The root repo only commits submodule pointer updates and workspace files (this file, `.claude/agents/`, `checklist/`): after committing in a subrepo, run `git add <submodule-dir>` + commit at the root. Always push the subrepo **before** pushing the root repo (so the pointer never references an unpushed commit). Clone elsewhere with `git clone --recurse-submodules`.
+**Git rules:** code changes are committed inside the individual repo directory — a change that touches both sides means two commits in two repos. The root repo only commits submodule pointer updates and workspace files (this file, `.claude/agents/`, `template/`, `review_output/`): after committing in a subrepo, run `git add <submodule-dir>` + commit at the root. Always push the subrepo **before** pushing the root repo (so the pointer never references an unpushed commit). Clone elsewhere with `git clone --recurse-submodules`.
 
 ## Per-repo agents (how work is divided here)
 
@@ -23,7 +23,7 @@ Four subagents are defined in `.claude/agents/` at this root — **route code ch
 
 - `backend-agent` — all changes inside `review-radar-backend/`; never edits the frontend.
 - `frontend-agent` — all changes inside `review-radar-frontend/`; never edits the backend (may read `CONTRACT-API.md`/`openapi.json` and copy `openapi.json` over when doing contract sync).
-- `backend-reviewer` / `frontend-reviewer` — **review-only** (no Write/Edit): run them after the builder agent finishes or before merge; they report findings against the repo's common review rules plus the project checklists in `checklist/` (`backend/CHECKLIST-BACKEND.md`, `frontend/CHECKLIST-FRONTEND.md`, `other/CHECKLIST-OTHER.md`; `CHECKLIST-AUDIT.md` is the index). Fixes go back through the builder agent, never through a reviewer.
+- `backend-reviewer` / `frontend-reviewer` — **review-only** (never edit repo code): run them after the builder agent finishes or before merge; they report findings against the repo's common review rules plus the project checklists in `template/checklist/` (`backend/CHECKLIST-BACKEND.md`, `frontend/CHECKLIST-FRONTEND.md`, `other/CHECKLIST-OTHER.md`; `CHECKLIST-AUDIT.md` is the index). Each review run clones `template/checklist/index.html` to `review_output/REVIEW-<scope>-<YYYY-MM-DD>.html`, fills `REVIEW_META`/`REVIEW_STATE` in the clone, and ticks only the items actually verified as passing — `review_output/` is the only place reviewers may write. Fixes go back through the builder agent, never through a reviewer.
 
 The root session acts as orchestrator: split a cross-repo task into a backend part and a frontend part, run the agents (backend first when the API contract changes, then hand the new `openapi.json` to the frontend side), and verify both repos' checks pass. Each agent reads its own repo's CLAUDE.md before working.
 
