@@ -1,0 +1,6 @@
+[submodule "review-radar-backend"]
+	path = review-radar-backend
+	url = git@github.com:dinhnguyen2210/review-radar-backend.git
+[submodule "review-radar-frontend"]
+	path = review-radar-frontend
+	url = git@github.com:dinhnguyen2210/review-radar-frontend.git

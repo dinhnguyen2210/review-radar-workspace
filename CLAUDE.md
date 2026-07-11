@@ -1,0 +1,52 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this directory is
+
+This is a **workspace folder, not a git repo**. It holds the two ReviewRadar repos side by side (split from the `review-radar` monorepo on 2026-07-07):
+
+- `review-radar-backend/` — NestJS + Prisma + PostgreSQL + Redis/BullMQ API (its own git repo)
+- `review-radar-frontend/` — Next.js App Router + TailwindCSS + React Query (its own git repo)
+
+**Each repo has its own CLAUDE.md — read it before working inside that repo.** They carry the per-repo commands, architecture, and known traps; this file only covers what spans both.
+
+ReviewRadar is a multi-channel review management MVP for Vietnamese F&B businesses: syncs Google & Facebook reviews into one inbox, drafts AI replies (Vietnamese), posts them back, alerts on bad reviews. Most comments/docs are in Vietnamese — keep new comments in Vietnamese. Neither repo has a Prettier config; match existing style by hand.
+
+**Naming rule (English only, both repos):** directory names, file names, route slugs, and code identifiers (variables, functions, classes, components, types) must be in **English**. Vietnamese belongs only in comments, docs/content, and UI strings. (Frontend: the legacy `/huong-dan` slug permanently redirects to `/guide`.)
+
+Git operations (status, commit, push) must be run inside the individual repo directory — never at this root. A change that touches both sides means two commits in two repos.
+
+## Per-repo agents (how work is divided here)
+
+Two subagents are defined in `.claude/agents/` at this root, one per repo — **route code changes through them instead of editing repo files directly from the root session**:
+
+- `backend-agent` — all changes inside `review-radar-backend/`; never edits the frontend.
+- `frontend-agent` — all changes inside `review-radar-frontend/`; never edits the backend (may read `CONTRACT-API.md`/`openapi.json` and copy `openapi.json` over when doing contract sync).
+
+The root session acts as orchestrator: split a cross-repo task into a backend part and a frontend part, run the agents (backend first when the API contract changes, then hand the new `openapi.json` to the frontend side), and verify both repos' checks pass. Each agent reads its own repo's CLAUDE.md before working.
+
+## Cross-repo API contract sync (the reason this workspace exists)
+
+The repos only talk over HTTP REST + JWT. The contract source of truth is `review-radar-backend/docs/CONTRACT-API.md`; the sync between repos is **manual** — CI in each repo only checks its own generated artifact and cannot detect a forgotten copy step.
+
+After any backend API shape change, do all of this in one pass:
+
+1. Update `review-radar-backend/docs/CONTRACT-API.md` in the same change.
+2. In the backend: `npm run openapi:gen`, commit `openapi.json`.
+3. Copy `openapi.json` from the backend root to the frontend root (having both repos side by side here makes this a plain file copy).
+4. In the frontend: `npm run types:gen`, commit both `openapi.json` and `src/types/api.gen.ts`.
+
+Details in `review-radar-backend/docs/SHARED-TYPES-STRATEGY.md`. Never hand-edit `frontend/src/types/api.gen.ts` — the backend owns every enum and shape.
+
+## Running the full stack locally
+
+- Backend: `npm run start:dev` in `review-radar-backend/` — port 4000, all routes prefixed `/api`. Or `docker compose up --build` for API + Postgres + Redis (the sync worker runs inside the API process; there is no standalone worker).
+- Frontend: `npm run dev` in `review-radar-frontend/` — port 3000, expects the API on 4000. `NEXT_PUBLIC_API_URL` must include the `/api` prefix.
+- Tests: backend `npm test` (Jest); frontend has no unit tests — `npm run lint` and `npm run typecheck` are the checks.
+
+## Cross-cutting traps (documented per-repo, easy to violate from the other side)
+
+- `Review.status` is `unanswered/answered/ignored`. The backend's `ListReviewsDto.status` filter is out of sync with the DB enum, so the frontend filters status **client-side** — don't send `status` as a query param until the backend DTO is fixed.
+- There are two intentionally different `plan` enums (`OrgPlan` = `free/basic/pro` vs `BillingPlan` = `free/pro/business`) — do not merge them.
+- Facebook connections take a **post URL**, not a page; `pfbid...` share links are unparseable by design. Don't "fix" either side to accept them.
