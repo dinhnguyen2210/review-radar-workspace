@@ -82,11 +82,7 @@
 - [ ] 🟠 Chống mass-assignment: chỉ nhận field trong DTO (đã có `whitelist: true`), không `create({ data: req.body })` thẳng
 
 ### 3.4 Dữ liệu & Bí mật
-- [ ] 🔴 Không có secret/token/API key nào bị **commit** vào git — quét `.env`, `*.env`, key trong code
-- [ ] 🟠 `.env.example` / `.env.local.example` chỉ chứa **placeholder**, không phải giá trị thật
-- [ ] 🟠 Mật khẩu (nếu có đăng nhập bằng email) hash bằng `bcrypt/argon2`, không lưu plaintext
-- [ ] 🟡 Response không trả field nhạy cảm (passwordHash, token mã hoá) — chọn field rõ ràng, không `select *`
-- [ ] 🟠 Endpoint `/health` không lộ thông tin nhạy cảm (version chi tiết, biến env) — *xem `health/health.controller.ts`*
+> Áp cho **cả 2 repo** (role `both` trong bản HTML) → đã chuyển sang [`../other/CHECKLIST-OTHER.md`](../other/CHECKLIST-OTHER.md).
 
 ---
 

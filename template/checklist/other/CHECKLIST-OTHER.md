@@ -1,8 +1,20 @@
 # ✅ CHECKLIST RÀ LỖI — CROSS-CUTTING / OTHER (ReviewRadar)
 
 > Tách từ `CHECKLIST-AUDIT.md` gốc — giữ nguyên số mục để tham chiếu chéo không đổi.
-> Phạm vi: các mục xuyên suốt cả 2 repo (convention, contract, testing, CI/CD, deploy).
+> Phạm vi: các mục xuyên suốt cả 2 repo (secrets, convention, contract, testing, CI/CD, deploy).
 > Quy ước đánh dấu & mức độ: xem `../CHECKLIST-AUDIT.md`.
+
+---
+
+## 3.4 🔒 SECURITY — Dữ liệu & Bí mật
+
+> Áp cho cả 2 repo (role `both` trong bản HTML). Các mục 3.1–3.3 (JWT, OAuth token, IDOR/input) nằm ở `../backend/CHECKLIST-BACKEND.md`.
+
+- [ ] 🔴 Không có secret/token/API key nào bị **commit** vào git — quét `.env`, `*.env`, key trong code
+- [ ] 🟠 `.env.example` / `.env.local.example` chỉ chứa **placeholder**, không phải giá trị thật
+- [ ] 🟠 Mật khẩu (nếu có đăng nhập bằng email) hash bằng `bcrypt/argon2`, không lưu plaintext
+- [ ] 🟡 Response không trả field nhạy cảm (passwordHash, token mã hoá) — chọn field rõ ràng, không `select *`
+- [ ] 🟠 Endpoint `/health` không lộ thông tin nhạy cảm (version chi tiết, biến env) — *xem `health/health.controller.ts`*
 
 ---
 

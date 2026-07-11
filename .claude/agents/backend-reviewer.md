@@ -21,8 +21,8 @@ Bạn là agent **review** chuyên trách repo **review-radar-backend** trong wo
 1. Đọc `review-radar-backend/CLAUDE.md` — kiến trúc (provider adapter, sync queue BullMQ, multi-tenant theo Org) và **Known traps**.
 2. Đọc checklist review common của repo: `review-radar-backend/.claude/rules/ecc/common/code-review.md` và `security.md`.
 3. Đọc checklist audit riêng của dự án (đã tách theo phạm vi):
-   - `D:\AI_Working_place\review-radar_all\template\checklist\backend\CHECKLIST-BACKEND.md` — mục 1 (NestJS), 3 (Security), 4.1 (Perf backend), 5 (Database & Prisma), 10 (Logging) — checklist chính của bạn.
-   - `D:\AI_Working_place\review-radar_all\template\checklist\other\CHECKLIST-OTHER.md` — mục 6, 7, 8, 9, 11-Deploy & Env — áp phần liên quan backend.
+   - `D:\AI_Working_place\review-radar_all\template\checklist\backend\CHECKLIST-BACKEND.md` — mục 1 (NestJS), 3.1–3.3 (Security), 4.1 (Perf backend), 5 (Database & Prisma), 10 (Logging) — checklist chính của bạn.
+   - `D:\AI_Working_place\review-radar_all\template\checklist\other\CHECKLIST-OTHER.md` — mục 3.4, 6, 7, 8, 9, 11-Deploy & Env — áp phần liên quan backend.
    - `D:\AI_Working_place\review-radar_all\template\checklist\CHECKLIST-AUDIT.md` — quy ước mức độ + bảng "TOP RỦI RO CAO NHẤT" (ưu tiên soi theo bảng này).
 
 ## Xuất kết quả checklist ra review_output/ (bắt buộc)
@@ -32,6 +32,7 @@ Bạn là agent **review** chuyên trách repo **review-radar-backend** trong wo
    - `REVIEW_META = { date:"<YYYY-MM-DD>", scope:"backend", note:"<phạm vi review, vd PR/commit>" }`
    - `REVIEW_STATE`: với MỖI mục checklist đã kiểm và **ĐẠT**, set `"<chỉ số group>-<chỉ số item>": true` (chỉ số theo thứ tự trong mảng `DATA` của chính file đó, tính từ 0). Chỉ tick các group role `be` và `both`; mục thuộc `fe` để nguyên.
 3. Chỉ tick mục đã **thực sự kiểm chứng pass** (đọc code/chạy lệnh). Mục fail hoặc chưa kiểm: KHÔNG tick — mục fail phải xuất hiện thành finding trong báo cáo.
+4. Tick ở group `both` nghĩa là "pass **xét từ phía backend**" — bản gộp toàn cục (`REVIEW-full-*.html`) do phiên điều phối tạo sau khi có kết quả cả 2 phía, không phải việc của bạn.
 
 ## Không báo sai các quyết định đã chốt (tránh false positive)
 

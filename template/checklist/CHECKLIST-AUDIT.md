@@ -4,9 +4,9 @@
 >
 > | File | Phạm vi | Các mục |
 > |------|---------|---------|
-> | [`backend/CHECKLIST-BACKEND.md`](backend/CHECKLIST-BACKEND.md) | repo `review-radar-backend/` | 1 (NestJS), 3 (Security), 4.1 (Perf backend), 5 (Database & Prisma), 10 (Logging) |
+> | [`backend/CHECKLIST-BACKEND.md`](backend/CHECKLIST-BACKEND.md) | repo `review-radar-backend/` | 1 (NestJS), 3.1–3.3 (Security), 4.1 (Perf backend), 5 (Database & Prisma), 10 (Logging) |
 > | [`frontend/CHECKLIST-FRONTEND.md`](frontend/CHECKLIST-FRONTEND.md) | repo `review-radar-frontend/` | 2 (Next.js), 4.2 (Perf frontend), 11-i18n/a11y, 12 (UI/GUI) |
-> | [`other/CHECKLIST-OTHER.md`](other/CHECKLIST-OTHER.md) | xuyên suốt 2 repo | 6 (Convention), 7 (API Contract & type-drift), 8 (Testing), 9 (CI/CD), 11-Deploy & Env |
+> | [`other/CHECKLIST-OTHER.md`](other/CHECKLIST-OTHER.md) | xuyên suốt 2 repo | 3.4 (Dữ liệu & Bí mật), 6 (Convention), 7 (API Contract & type-drift), 8 (Testing), 9 (CI/CD), 11-Deploy & Env |
 >
 > Số mục (1–12) giữ nguyên từ bản gốc để tham chiếu chéo ("mục 3.3", "mục 12.4"…) không đổi.
 > Dùng khi **code review PR**, **trước khi merge**, và **trước khi deploy production**.
