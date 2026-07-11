@@ -620,7 +620,9 @@ function applyFilter(){
   const FILTER_TO_LVL = { red:"r", amber:"a", yellow:"y" };
   DATA.forEach((group, gi) => {
     const gEl = listEl.querySelector(`.group[data-gi="${gi}"]`);
-    const okRole = role === "all" || (group.role || "both") === role;
+    // group role "both" là mục chung 2 repo — hiện ở cả chip Backend lẫn Frontend
+    const gRole = group.role || "both";
+    const okRole = role === "all" || gRole === role || gRole === "both";
     let shown = 0;
     gEl.querySelectorAll(".item").forEach(row => {
       const okL = filter === "all" || row.dataset.lvl === FILTER_TO_LVL[filter];
@@ -645,6 +647,8 @@ function refresh(){
     const gr = group.role || "both";
     group.items.forEach((it, ii) => {
       total++; gt++; counts.all++; rCounts.all++; rCounts[gr]++;
+      // mục "both" cũng được đếm vào chip Backend/Frontend cho khớp danh sách hiển thị
+      if(gr === "both"){ rCounts.be++; rCounts.fe++; }
       counts[map[it[0]]]++;
       if(state[idOf(gi,ii)]){ done++; gd++; }
     });
