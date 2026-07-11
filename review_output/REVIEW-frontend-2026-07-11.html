@@ -271,7 +271,7 @@
 // - REVIEW_STATE: các mục ĐẠT, id = "<chỉ số group>-<chỉ số item>" theo thứ tự trong DATA (đều tính từ 0).
 //   Vd: { "0-0": true, "0-2": true } = group đầu tiên, item 1 và 3 đạt.
 // Tick nhúng ở đây hiển thị ngay khi mở file; tick tay thêm trên trình duyệt chỉ lưu localStorage (không ghi ngược vào file).
-const REVIEW_META = { date: "2026-07-11", scope: "frontend", note: "Full audit toàn repo review-radar-frontend (HEAD 17f9b13, working tree sạch)" };
+const REVIEW_META = { date: "2026-07-11", scope: "frontend", note: "Full audit toàn repo review-radar-frontend (HEAD 17f9b13, working tree sạch). Cập nhật cùng ngày: contract đã đồng bộ (BE efdcf70 + FE ab096eb, types:gen + lint/typecheck PASS) — tick lại 20-0." };
 const REVIEW_STATE = {
   // ── 2.1 Frontend — Kiến trúc App Router (group 7)
   "7-0": true, "7-1": true, "7-2": true, "7-3": true,
@@ -290,8 +290,8 @@ const REVIEW_STATE = {
   "17-0": true, "17-1": true, "17-2": true, "17-3": true,
   // ── 6 Convention (group 19) — 19-4 fail (dead code/dep thừa)
   "19-0": true, "19-1": true, "19-2": true, "19-5": true,
-  // ── 7 API Contract & type-drift (group 20) — 20-0 không tick (CONTRACT-API.md lệch ví dụ, cần backend-reviewer)
-  "20-1": true, "20-2": true, "20-3": true,
+  // ── 7 API Contract & type-drift (group 20) — 20-0 tick lại sau fix efdcf70/ab096eb (CONTRACT-API.md đã đồng bộ, types:gen + typecheck PASS)
+  "20-0": true, "20-1": true, "20-2": true, "20-3": true,
   // ── 8 Testing (group 21) — FE không có test nào → không tick
   // ── 9 CI/CD (group 22) — 22-0 fail (CI thiếu build+test)
   "22-1": true, "22-2": true,
