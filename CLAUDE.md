@@ -50,6 +50,6 @@ Details in `review-radar-backend/docs/SHARED-TYPES-STRATEGY.md`. Never hand-edit
 
 ## Cross-cutting traps (documented per-repo, easy to violate from the other side)
 
-- `Review.status` is `unanswered/answered/ignored`. The backend's `ListReviewsDto.status` filter is out of sync with the DB enum, so the frontend filters status **client-side** — don't send `status` as a query param until the backend DTO is fixed.
+- `Review.status` is `unanswered/answered/ignored`. Since backend `efdcf70` (2026-07-11) the `ListReviewsDto.status` filter matches the DB enum, so sending `status` as a query param is safe; the frontend still filters **client-side** for now (moving to server-side is an optional follow-up, not a bug).
 - There are two intentionally different `plan` enums (`OrgPlan` = `free/basic/pro` vs `BillingPlan` = `free/pro/business`) — do not merge them.
 - Facebook connections take a **post URL**, not a page; `pfbid...` share links are unparseable by design. Don't "fix" either side to accept them.
