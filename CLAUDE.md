@@ -4,10 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this directory is
 
-This is a **workspace folder, not a git repo**. It holds the two ReviewRadar repos side by side (split from the `review-radar` monorepo on 2026-07-07):
+This is a **workspace repo** ([`review-radar-workspace`](https://github.com/dinhnguyen2210/review-radar-workspace), private) holding the two ReviewRadar repos as **git submodules** (split from the `review-radar` monorepo on 2026-07-07):
 
-- `review-radar-backend/` — NestJS + Prisma + PostgreSQL + Redis/BullMQ API (its own git repo)
-- `review-radar-frontend/` — Next.js App Router + TailwindCSS + React Query (its own git repo)
+- `review-radar-backend/` — NestJS + Prisma + PostgreSQL + Redis/BullMQ API (its own git repo, submodule)
+- `review-radar-frontend/` — Next.js App Router + TailwindCSS + React Query (its own git repo, submodule)
 
 **Each repo has its own CLAUDE.md — read it before working inside that repo.** They carry the per-repo commands, architecture, and known traps; this file only covers what spans both.
 
@@ -15,7 +15,7 @@ ReviewRadar is a multi-channel review management MVP for Vietnamese F&B business
 
 **Naming rule (English only, both repos):** directory names, file names, route slugs, and code identifiers (variables, functions, classes, components, types) must be in **English**. Vietnamese belongs only in comments, docs/content, and UI strings. (Frontend: the legacy `/huong-dan` slug permanently redirects to `/guide`.)
 
-Git operations (status, commit, push) must be run inside the individual repo directory — never at this root. A change that touches both sides means two commits in two repos.
+**Git rules:** code changes are committed inside the individual repo directory — a change that touches both sides means two commits in two repos. The root repo only commits submodule pointer updates and workspace files (this file, `.claude/agents/`, `checklist/`): after committing in a subrepo, run `git add <submodule-dir>` + commit at the root. Always push the subrepo **before** pushing the root repo (so the pointer never references an unpushed commit). Clone elsewhere with `git clone --recurse-submodules`.
 
 ## Per-repo agents (how work is divided here)
 
