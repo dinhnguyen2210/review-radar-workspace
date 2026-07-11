@@ -271,49 +271,8 @@
 // - REVIEW_STATE: các mục ĐẠT, id = "<chỉ số group>-<chỉ số item>" theo thứ tự trong DATA (đều tính từ 0).
 //   Vd: { "0-0": true, "0-2": true } = group đầu tiên, item 1 và 3 đạt.
 // Tick nhúng ở đây hiển thị ngay khi mở file; tick tay thêm trên trình duyệt chỉ lưu localStorage (không ghi ngược vào file).
-const REVIEW_META = { date: "2026-07-11", scope: "backend", note: "Full audit toàn repo review-radar-backend (HEAD 9906d49) — build PASS, 40/40 test PASS. Kết quả ban đầu: Block (2 🔴 contract-drift). Cập nhật cùng ngày: 2 🔴 đã fix ở commit efdcf70 (kiểm chứng build + 40/40 test PASS, spec đủ 21 schema) — tick lại 20-0/20-1." };
-// Chỉ tick các mục đã KIỂM CHỨNG PASS (đọc code + chạy build/test). Group role fe để nguyên.
-// Mục fail/chưa kiểm: không tick — xem báo cáo finding.
-const REVIEW_STATE = {
-  // 1.1 Kiến trúc & Module (0-4 không tick: main.ts thiếu app.enableShutdownHooks())
-  "0-0": true, "0-1": true, "0-2": true, "0-3": true,
-  // 1.2 Validation & DTO (1-0: thiếu forbidNonWhitelisted; 1-2: GenerateReplyDto.tone thiếu @IsIn)
-  "1-1": true, "1-3": true, "1-4": true,
-  // 1.3 Xử lý lỗi (2-1: GoogleProvider ném Error thô, alerts nuốt lỗi allSettled)
-  "2-0": true, "2-2": true, "2-3": true, "2-4": true,
-  // 1.4 Auth & Guard (3-2 tick theo MỤC ĐÍCH: IDOR chặn bằng orgId-scope + RLS, OwnerGuard chỉ check role là thiết kế chủ đích)
-  "3-0": true, "3-1": true, "3-2": true, "3-3": true, "3-4": true,
-  // 1.5 CORS/Header/Config (4-4: REDIS_URL thiếu vẫn chạy nửa vời)
-  "4-0": true, "4-1": true, "4-2": true, "4-3": true,
-  // 1.6 AI & Providers (5-3: fetch không timeout; 5-4: chưa có google.provider.spec)
-  "5-0": true, "5-1": true, "5-2": true,
-  // 1.7 Sync worker (6-2: chưa có tự refresh token — Google TODO)
-  "6-0": true, "6-1": true, "6-3": true,
-  // 3.1 JWT (12-1 không tick: 7d không refresh — quyết định hoãn có chủ đích 2026-07-09)
-  "12-0": true, "12-2": true, "12-3": true,
-  // 3.2 OAuth & token kênh (13-2: OAuth state hoãn có chủ đích; 13-4: disconnect không revoke/xoá token)
-  "13-0": true, "13-1": true, "13-3": true,
-  // 3.3 Access control & input (14-2 không tick: throttler đúng nhưng thiếu trust proxy nên key IP sai ở prod)
-  "14-0": true, "14-1": true, "14-3": true,
-  // 3.4 Dữ liệu & bí mật (xét phía backend)
-  "15-0": true, "15-1": true, "15-2": true, "15-3": true, "15-4": true,
-  // 4.1 Performance backend
-  "16-0": true, "16-1": true, "16-2": true, "16-3": true, "16-4": true,
-  // 5. Database & Prisma (18-3: onDelete không khai báo; 18-5: copy_fallback thiếu transaction; 18-6: trap status DTO đã biết)
-  "18-0": true, "18-1": true, "18-2": true, "18-4": true, "18-7": true,
-  // 6. Convention (19-0: không ESLint/Prettier — documented; 19-1: tsconfig chưa strict)
-  "19-2": true, "19-3": true, "19-5": true,
-  // 7. Contract — 20-0/20-1 đã fix ở efdcf70 cùng ngày (kiểm chứng build+test, spec đủ schema); 20-2 vẫn fail: chưa có PR template nhắc mục contract
-  "20-0": true, "20-1": true, "20-3": true,
-  // 8. Testing (chỉ crypto.util.spec pass; các test rủi ro cao còn thiếu)
-  "21-2": true,
-  // 9. CI/CD (22-0 FAIL: CI không chạy test/build; 22-3: migrate deploy tay — quyết định đã chốt)
-  "22-1": true, "22-2": true,
-  // 10. Logging (23-0: chưa structured JSON/requestId)
-  "23-1": true, "23-3": true,
-  // 11.1 Deploy & Env (24-2 FAIL: thiếu trust proxy)
-  "24-0": true, "24-1": true,
-};
+const REVIEW_META = { date: "", scope: "", note: "" };
+const REVIEW_STATE = {};
 
 // r=🔴 chặn merge · a=🟠 nên sửa · y=🟡 tốt nếu có
 // Nội dung đồng bộ 1:1 với CHECKLIST-AUDIT.md (+ backend/, frontend/, other/) — sửa ở đó trước rồi cập nhật lại đây.

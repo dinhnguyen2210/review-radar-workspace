@@ -271,7 +271,7 @@
 // - REVIEW_STATE: các mục ĐẠT, id = "<chỉ số group>-<chỉ số item>" theo thứ tự trong DATA (đều tính từ 0).
 //   Vd: { "0-0": true, "0-2": true } = group đầu tiên, item 1 và 3 đạt.
 // Tick nhúng ở đây hiển thị ngay khi mở file; tick tay thêm trên trình duyệt chỉ lưu localStorage (không ghi ngược vào file).
-const REVIEW_META = { date: "2026-07-11", scope: "frontend", note: "Full audit toàn repo review-radar-frontend (HEAD 17f9b13, working tree sạch). Cập nhật cùng ngày: contract đã đồng bộ (BE efdcf70 + FE ab096eb, types:gen + lint/typecheck PASS) — tick lại 20-0." };
+const REVIEW_META = { date: "2026-07-11", scope: "frontend", note: "Vòng xác minh sau fix, HEAD 9776688 (bản sáng: 17f9b13). Kết luận: WARNING — 2 mục chặn sáng nay đã PASS (29-0/10-0 error state có nút Thử lại, 30-0/30-1 lỗi validate inline + aria); còn 2 finding 🟠 mới: toast 'Đã đăng phản hồi' sai khi mode=copy_fallback (31-0), lỗi password BE (MinLength 8, message tiếng Việt) không map về field + client validate 6≠8 (30-2). lint/typecheck PASS, openapi.json trùng byte với BE efdcf70, api.gen.ts đúng bản regen." };
 const REVIEW_STATE = {
   // ── 2.1 Frontend — Kiến trúc App Router (group 7)
   "7-0": true, "7-1": true, "7-2": true, "7-3": true,
