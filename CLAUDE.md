@@ -19,10 +19,11 @@ ReviewRadar is a multi-channel review management MVP for Vietnamese F&B business
 
 ## Per-repo agents (how work is divided here)
 
-Two subagents are defined in `.claude/agents/` at this root, one per repo — **route code changes through them instead of editing repo files directly from the root session**:
+Four subagents are defined in `.claude/agents/` at this root — **route code changes through the builder agents instead of editing repo files directly from the root session**:
 
 - `backend-agent` — all changes inside `review-radar-backend/`; never edits the frontend.
 - `frontend-agent` — all changes inside `review-radar-frontend/`; never edits the backend (may read `CONTRACT-API.md`/`openapi.json` and copy `openapi.json` over when doing contract sync).
+- `backend-reviewer` / `frontend-reviewer` — **review-only** (no Write/Edit): run them after the builder agent finishes or before merge; they report findings against the repo's common review rules plus the project checklists in `checklist/` (`backend/CHECKLIST-BACKEND.md`, `frontend/CHECKLIST-FRONTEND.md`, `other/CHECKLIST-OTHER.md`; `CHECKLIST-AUDIT.md` is the index). Fixes go back through the builder agent, never through a reviewer.
 
 The root session acts as orchestrator: split a cross-repo task into a backend part and a frontend part, run the agents (backend first when the API contract changes, then hand the new `openapi.json` to the frontend side), and verify both repos' checks pass. Each agent reads its own repo's CLAUDE.md before working.
 
