@@ -271,8 +271,63 @@
 // - REVIEW_STATE: các mục ĐẠT, id = "<chỉ số group>-<chỉ số item>" theo thứ tự trong DATA (đều tính từ 0).
 //   Vd: { "0-0": true, "0-2": true } = group đầu tiên, item 1 và 3 đạt.
 // Tick nhúng ở đây hiển thị ngay khi mở file; tick tay thêm trên trình duyệt chỉ lưu localStorage (không ghi ngược vào file).
-const REVIEW_META = { date: "", scope: "", note: "" };
-const REVIEW_STATE = {};
+const REVIEW_META = {
+  date: "2026-07-11",
+  scope: "backend",
+  note: "Review lại HEAD <b>beef32d</b> (fix: trust proxy · lỗi provider khi đăng reply · ignore() trả kèm reply). " +
+        "Kết luận: <b>WARNING</b> — không có 🔴, còn 9 mục 🟠. " +
+        "Đã xác minh thật: <code>npx tsc --noEmit</code> sạch · <code>npm run build</code> OK · <code>npm test</code> 3 suite / 44 test PASS · " +
+        "<code>npm run openapi:gen</code> + <code>git diff</code> ⇒ openapi.json KHÔNG đổi (đúng như commit message, không cần sync sang FE). " +
+        "<b>3 fix đều PASS</b>: (1) 1.5/11.1 trust proxy — <code>app.set('trust proxy', 1)</code>, express 4.22 + proxy-addr lấy entry CUỐI của X-Forwarded-For, " +
+        "@nestjs/throttler 6.5 <code>getTracker() = req.ip</code> ⇒ rate-limit per-IP thật, không spoof được; " +
+        "(2) 1.3 lỗi provider — try/catch quanh postReply, ghi Reply status='failed'+errorMsg rồi ném 502; nhánh ok=false tách riêng; " +
+        "copy_fallback của Facebook KHÔNG vỡ (FacebookProvider luôn trả ok:true nên không rơi vào nhánh ok=false), 2 update nằm chung txForOrg; " +
+        "(3) 7 contract — ignore() có include:{reply:true}, khớp ReviewResponse.reply (bắt buộc) + CONTRACT §3.3. " +
+        "<b>Đã chuyển 🟠 → PASS</b>: 11.1-trust proxy · 1.3-map lỗi provider · 1.3-không rò rỉ nội bộ · 7-response khớp contract · 5-$transaction nguyên tử · 10-log lỗi provider. " +
+        "<b>Finding còn mở (🟠)</b>: 1.6 GoogleProvider vẫn là stub (postReply/fetch ném lỗi) · 1.6 fetch không timeout/retry · 1.7 chưa refresh token OAuth · " +
+        "3.1 JWT expiresIn 7d, không refresh token · 3.2 OAuth thiếu state (CSRF) · 3.2 disconnect không revoke + không xoá token khỏi DB · " +
+        "5 thiếu index Review(orgId,reviewedAt)/connectionId · 8+9 CI KHÔNG chạy npm test/build · 1.2 ValidationPipe thiếu forbidNonWhitelisted."
+};
+const REVIEW_STATE = {
+  // 1.1 Kiến trúc & Module (thiếu 0-4: main.ts chưa gọi app.enableShutdownHooks())
+  "0-0": true, "0-1": true, "0-2": true, "0-3": true,
+  // 1.2 Validation & DTO (thiếu 1-0: ValidationPipe không có forbidNonWhitelisted)
+  "1-1": true, "1-2": true, "1-3": true, "1-4": true,
+  // 1.3 Xử lý lỗi (thiếu 2-0: chưa có Exception Filter global; 2-4: chưa có retry wrapper)
+  "2-1": true, "2-2": true, "2-3": true,
+  // 1.4 Auth & Guard
+  "3-0": true, "3-1": true, "3-2": true, "3-3": true, "3-4": true,
+  // 1.5 CORS/Header/Cấu hình
+  "4-0": true, "4-1": true, "4-2": true, "4-3": true, "4-4": true,
+  // 1.6 AI & Providers (thiếu 5-2 Google stub; 5-3 timeout/rate-limit; 5-4 test google.provider)
+  "5-0": true, "5-1": true,
+  // 1.7 Sync Worker (thiếu 6-2: chưa refresh token OAuth)
+  "6-0": true, "6-1": true, "6-3": true,
+  // 3.1 JWT (thiếu 12-1: expiresIn mặc định 7d, không có refresh token)
+  "12-0": true, "12-2": true, "12-3": true,
+  // 3.2 OAuth & token kênh (thiếu 13-2: không có state chống CSRF; 13-4: disconnect không revoke/xoá token)
+  "13-0": true, "13-1": true, "13-3": true,
+  // 3.3 Kiểm soát truy cập & Input
+  "14-0": true, "14-1": true, "14-2": true, "14-3": true,
+  // 3.4 Dữ liệu & Bí mật
+  "15-0": true, "15-1": true, "15-2": true, "15-3": true, "15-4": true,
+  // 4.1 Perf backend (thiếu 16-3: dashboard không cache, 8 query/8 transaction mỗi request)
+  "16-0": true, "16-1": true, "16-2": true, "16-4": true,
+  // 5. Database & Prisma (thiếu 18-1 index; 18-3 onDelete; 18-7 migrate deploy chưa nằm trong CI)
+  "18-0": true, "18-2": true, "18-4": true, "18-5": true, "18-6": true,
+  // 6. Convention (thiếu 19-0 không có ESLint/Prettier; 19-1 tsconfig chưa strict; 19-4 còn console.log + TODO)
+  "19-2": true, "19-3": true, "19-5": true,
+  // 7. API Contract & type-drift (thiếu 20-4: chưa version hoá API/changelog)
+  "20-0": true, "20-1": true, "20-2": true, "20-3": true,
+  // 8. Testing (chỉ có crypto.util.spec + facebook.provider.spec + replies.service.spec mới)
+  "21-2": true,
+  // 9. CI/CD (thiếu 22-0: CI không chạy npm test / npm run build)
+  "22-1": true, "22-2": true, "22-3": true, "22-4": true,
+  // 10. Logging (thiếu 23-0 log chưa có cấu trúc/requestId; 23-2 chưa cảnh báo khi sync fail liên tục)
+  "23-1": true, "23-3": true,
+  // 11.1 Deploy & Env — trust proxy ĐÃ FIX ở beef32d
+  "24-0": true, "24-1": true, "24-2": true
+};
 
 // r=🔴 chặn merge · a=🟠 nên sửa · y=🟡 tốt nếu có
 // Nội dung đồng bộ 1:1 với CHECKLIST-AUDIT.md (+ backend/, frontend/, other/) — sửa ở đó trước rồi cập nhật lại đây.

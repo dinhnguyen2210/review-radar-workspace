@@ -271,80 +271,112 @@
 // - REVIEW_STATE: các mục ĐẠT, id = "<chỉ số group>-<chỉ số item>" theo thứ tự trong DATA (đều tính từ 0).
 //   Vd: { "0-0": true, "0-2": true } = group đầu tiên, item 1 và 3 đạt.
 // Tick nhúng ở đây hiển thị ngay khi mở file; tick tay thêm trên trình duyệt chỉ lưu localStorage (không ghi ngược vào file).
-const REVIEW_META = { date: "2026-07-11", scope: "full", note: "Gộp từ REVIEW-backend-2026-07-11 (HEAD 9906d49) + REVIEW-frontend-2026-07-11 (HEAD 17f9b13). Group be lấy từ bản backend, group fe từ bản frontend, group both chỉ tick khi CẢ HAI bản cùng tick. Kết quả ban đầu: Block (2 🔴 contract-drift phía backend) — đã fix cùng ngày (BE efdcf70, FE ab096eb), tick lại 20-0/20-1." };
-// Quy tắc gộp: be ← file backend, fe ← file frontend, both ← AND hai file.
+const REVIEW_META = { date: "2026-07-11", scope: "full", note: "Gop tu REVIEW-backend-2026-07-11 (HEAD beef32d) + REVIEW-frontend-2026-07-11 (HEAD 6968cb7) — vong xac minh sau khi fix 3 muc 🟠 nang nhat cua BE va 2 muc 🟠 cua FE. Group be lay tu ban backend, fe tu ban frontend, both chi tick khi CA HAI cung tick. KET LUAN: WARNING — khong con 🔴. Da chuyen sang PASS: BE trust proxy (rate-limit login khong con la gioi han toan cuc), BE loi provider khi dang reply (ghi status failed + errorMsg, tra 502 thay vi 500 cam), BE ignore() tra kem reply (het contract drift), FE 30-2 (validate password 8 + map loi BE ve dung field). Ca hai reviewer deu tu chay lai check that: BE tsc/build/test 44/44 PASS, openapi:gen ra 0 diff; FE lint/typecheck/build PASS, openapi.json trung byte voi BE (sha256 d4bd81ff...), api.gen.ts 0 diff. CON MO: BE 9 🟠 (GoogleProvider.postReply/fetchRecentReviews van la TODO -> moi reply Google chac chan 502; fetch FB khong timeout; sync khong auto-refresh token; JWT 7d khong refresh; OAuth thieu state:true; disconnect() khong revoke token phia provider va van giu token trong DB; thieu index reviewedAt + connectionId; CI khong chay npm test/build; ValidationPipe thieu forbidNonWhitelisted). FE 5 🟠 (type User lech MeResponse -> user.id/name/createdAt luon undefined; o 'Ten cua ban' o form dang ky bi BE strip im lang, nhap xong mat luon; toast tong giong AI o /settings noi doi - chi ghi localStorage, va OrgTone 4 gia tri trong khi BE chi nhan friendly|formal; chi tiet review bi an hoan toan duoi lg -> mobile khong doc/tra loi duoc; Dialog/drawer khong bay focus, khong tra focus). Muc 31-0 KHONG tick du toast reply da fix dung, vi con toast noi doi cung loai o /settings. Cac muc both bo trong ma khong phai loi: mot phia khong tu khang dinh duoc (vd FE khong the xac nhan hash mat khau BE)." };
 const REVIEW_STATE = {
-  // ===== Group role be — từ REVIEW-backend-2026-07-11 =====
-  // 1.1 Kiến trúc & Module (0-4 không tick: main.ts thiếu app.enableShutdownHooks())
-  "0-0": true, "0-1": true, "0-2": true, "0-3": true,
-  // 1.2 Validation & DTO (1-0: thiếu forbidNonWhitelisted; 1-2: GenerateReplyDto.tone thiếu @IsIn)
-  "1-1": true, "1-3": true, "1-4": true,
-  // 1.3 Xử lý lỗi (2-1: GoogleProvider ném Error thô, alerts nuốt lỗi allSettled)
-  "2-0": true, "2-2": true, "2-3": true, "2-4": true,
-  // 1.4 Auth & Guard (3-2 tick theo MỤC ĐÍCH: IDOR chặn bằng orgId-scope + RLS)
-  "3-0": true, "3-1": true, "3-2": true, "3-3": true, "3-4": true,
-  // 1.5 CORS/Header/Config (4-4: REDIS_URL thiếu vẫn chạy nửa vời)
-  "4-0": true, "4-1": true, "4-2": true, "4-3": true,
-  // 1.6 AI & Providers (5-3: fetch không timeout; 5-4: chưa có google.provider.spec)
-  "5-0": true, "5-1": true, "5-2": true,
-  // 1.7 Sync worker (6-2: chưa có tự refresh token — Google TODO)
-  "6-0": true, "6-1": true, "6-3": true,
-  // 3.1 JWT (12-1: 7d không refresh — quyết định hoãn có chủ đích 2026-07-09)
-  "12-0": true, "12-2": true, "12-3": true,
-  // 3.2 OAuth & token kênh (13-2: OAuth state hoãn có chủ đích; 13-4: disconnect không revoke/xoá token)
-  "13-0": true, "13-1": true, "13-3": true,
-  // 3.3 Access control & input (14-2: throttler thiếu trust proxy nên key IP sai ở prod)
-  "14-0": true, "14-1": true, "14-3": true,
-  // 4.1 Performance backend
-  "16-0": true, "16-1": true, "16-2": true, "16-3": true, "16-4": true,
-  // 5. Database & Prisma (18-3: onDelete không khai báo; 18-5: copy_fallback thiếu transaction; 18-6: trap status DTO đã biết)
-  "18-0": true, "18-1": true, "18-2": true, "18-4": true, "18-7": true,
-  // 10. Logging (23-0: chưa structured JSON/requestId)
-  "23-1": true, "23-3": true,
-
-  // ===== Group role fe — từ REVIEW-frontend-2026-07-11 =====
-  // 2.1 Kiến trúc App Router
-  "7-0": true, "7-1": true, "7-2": true, "7-3": true,
-  // 2.2 Gọi API & State
-  "8-0": true, "8-1": true, "8-2": true, "8-3": true, "8-4": true,
-  // 2.3 Auth phía client (Bearer+localStorage là quyết định đã chốt, có mitigations)
-  "9-0": true, "9-1": true, "9-2": true, "9-3": true,
-  // 2.4 UI/UX/A11y (10-0 fail: reviews thiếu error state; 10-2/10-3 gap)
-  "10-1": true, "10-4": true,
-  // 2.5 Type & Contract
-  "11-0": true, "11-1": true, "11-2": true,
-  // 4.2 Performance Frontend
-  "17-0": true, "17-1": true, "17-2": true, "17-3": true,
-  // 11.2 i18n & a11y
-  "25-1": true,
-  // 12.1 Layout
-  "26-0": true, "26-1": true, "26-2": true, "26-3": true,
-  // 12.2 Sidebar (27-2 icon thiếu aria-hidden; 27-3 chưa có dot thông báo)
-  "27-0": true, "27-1": true, "27-4": true, "27-5": true,
-  // 12.3 Responsive (28-1 fail: mobile không xem được chi tiết review) — không tick
-  // 12.4 Loading/Empty/Error (29-0 fail: reviews thiếu error state)
-  "29-1": true, "29-2": true, "29-3": true, "29-4": true,
-  // 12.5 Form (30-0/1/2 fail: lỗi chỉ hiện toast, không cạnh field)
-  "30-3": true,
-  // 12.6 Toast (31-1 fail: toast lỗi cũng tự đóng 4.2s)
-  "31-0": true, "31-2": true,
-  // 12.7 Design system
-  "32-0": true, "32-1": true, "32-2": true, "32-3": true,
-  // 12.8 A11y (33-1 contrast teal fail AA; 33-3 dialog không focus trap)
-  "33-0": true, "33-4": true,
-
-  // ===== Group role both — AND của hai bản =====
-  // 3.4 Dữ liệu & bí mật: BE tick 15-0..15-4, FE chỉ tick 15-0/15-1 → giữ giao
-  "15-0": true, "15-1": true,
-  // 6. Convention: BE {19-2,19-3,19-5} ∩ FE {19-0,19-1,19-2,19-5} → 19-2, 19-5
-  "19-2": true, "19-5": true,
-  // 7. Contract: sau fix efdcf70/ab096eb — BE {20-0,20-1,20-3} ∩ FE {20-0,20-1,20-2,20-3} → 20-0, 20-1, 20-3 (20-2 vẫn fail phía BE: chưa có PR template)
-  "20-0": true, "20-1": true, "20-3": true,
-  // 8. Testing: BE {21-2} ∩ FE {} → không mục nào
-  // 9. CI/CD: hai bên cùng tick 22-1, 22-2 (22-0 fail: CI không chạy test/build)
-  "22-1": true, "22-2": true,
-  // 11.1 Deploy & Env: BE {24-0,24-1} ∩ FE {24-0} → 24-0
+  "0-0": true,
+  "0-1": true,
+  "0-2": true,
+  "0-3": true,
+  "1-1": true,
+  "1-2": true,
+  "1-3": true,
+  "1-4": true,
+  "2-1": true,
+  "2-2": true,
+  "2-3": true,
+  "3-0": true,
+  "3-1": true,
+  "3-2": true,
+  "3-3": true,
+  "3-4": true,
+  "4-0": true,
+  "4-1": true,
+  "4-2": true,
+  "4-3": true,
+  "4-4": true,
+  "5-0": true,
+  "5-1": true,
+  "6-0": true,
+  "6-1": true,
+  "6-3": true,
+  "7-0": true,
+  "7-1": true,
+  "7-2": true,
+  "7-3": true,
+  "8-0": true,
+  "8-1": true,
+  "8-2": true,
+  "8-3": true,
+  "8-4": true,
+  "9-0": true,
+  "9-1": true,
+  "9-2": true,
+  "9-3": true,
+  "10-0": true,
+  "10-1": true,
+  "10-4": true,
+  "11-2": true,
+  "12-0": true,
+  "12-2": true,
+  "12-3": true,
+  "13-0": true,
+  "13-1": true,
+  "13-3": true,
+  "14-0": true,
+  "14-1": true,
+  "14-2": true,
+  "14-3": true,
+  "15-0": true,
+  "15-1": true,
+  "16-0": true,
+  "16-1": true,
+  "16-2": true,
+  "16-4": true,
+  "17-0": true,
+  "17-1": true,
+  "17-2": true,
+  "17-3": true,
+  "18-0": true,
+  "18-2": true,
+  "18-4": true,
+  "18-5": true,
+  "18-6": true,
+  "19-2": true,
+  "19-5": true,
+  "20-0": true,
+  "20-2": true,
+  "20-3": true,
+  "22-1": true,
+  "22-4": true,
+  "23-1": true,
+  "23-3": true,
   "24-0": true,
+  "25-1": true,
+  "26-0": true,
+  "26-1": true,
+  "26-3": true,
+  "27-0": true,
+  "27-1": true,
+  "27-3": true,
+  "27-4": true,
+  "27-5": true,
+  "28-3": true,
+  "29-0": true,
+  "29-1": true,
+  "29-2": true,
+  "29-3": true,
+  "29-4": true,
+  "30-0": true,
+  "30-1": true,
+  "30-2": true,
+  "30-3": true,
+  "31-2": true,
+  "32-0": true,
+  "32-1": true,
+  "32-2": true,
+  "32-3": true,
+  "33-0": true,
+  "33-4": true
 };
 
 // r=🔴 chặn merge · a=🟠 nên sửa · y=🟡 tốt nếu có

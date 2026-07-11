@@ -271,48 +271,59 @@
 // - REVIEW_STATE: các mục ĐẠT, id = "<chỉ số group>-<chỉ số item>" theo thứ tự trong DATA (đều tính từ 0).
 //   Vd: { "0-0": true, "0-2": true } = group đầu tiên, item 1 và 3 đạt.
 // Tick nhúng ở đây hiển thị ngay khi mở file; tick tay thêm trên trình duyệt chỉ lưu localStorage (không ghi ngược vào file).
-const REVIEW_META = { date: "2026-07-11", scope: "frontend", note: "Vòng xác minh sau fix, HEAD 9776688 (bản sáng: 17f9b13). Kết luận: WARNING — 2 mục chặn sáng nay đã PASS (29-0/10-0 error state có nút Thử lại, 30-0/30-1 lỗi validate inline + aria); còn 2 finding 🟠 mới: toast 'Đã đăng phản hồi' sai khi mode=copy_fallback (31-0), lỗi password BE (MinLength 8, message tiếng Việt) không map về field + client validate 6≠8 (30-2). lint/typecheck PASS, openapi.json trùng byte với BE efdcf70, api.gen.ts đúng bản regen." };
+const REVIEW_META = {
+  date: "2026-07-11",
+  scope: "frontend",
+  note: "HEAD 6968cb7 (3 commit: 2ea0794 phân biệt 3 kết cục đăng phản hồi · e7af022 min-length mật khẩu 8 + map lỗi BE về field · 6968cb7 validate orgName). " +
+        "Kết luận: WARNING — không có 🔴, còn 5 finding 🟠. " +
+        "Đã chuyển 🟠 → PASS: 30-2 (lỗi validate 4xx của BE map đúng field, không nuốt lỗi — mapApiErrorToFields có nấc regex bắt message tiếng Việt) " +
+        "và 29-x/30-0/30-1 giữ nguyên PASS. Riêng 31-0 (toast báo sai kết cục): lỗi ở reply-panel ĐÃ FIX & xác minh (posted/copy_fallback/502 phân biệt đúng, nội dung soạn không mất, effect reset đã tách theo review.id), " +
+        "NHƯNG mục 31-0 KHÔNG tick vì còn 1 toast báo sai khác ở Settings (tông giọng AI). " +
+        "Finding 🟠 còn mở: 11-0 (User type lệch MeResponse: id/name/createdAt luôn undefined) · 11-1+31-0 (Settings tông giọng: chỉ lưu localStorage, OrgTone 4 giá trị vs BE friendly|formal) · " +
+        "12.5/2.5 (form đăng ký gửi field 'name' nhưng RegisterDto không có → bị whitelist:true strip im lặng, ô 'Tên của bạn' vô tác dụng) · 28-0/28-1 (chi tiết review ẩn hoàn toàn dưới lg → không trả lời được trên mobile) · 33-3 (dialog/menu không bẫy focus, không trả focus). " +
+        "Kiểm chứng: npm run lint = 0 error / 2 warning exhaustive-deps (cũ), npm run typecheck = sạch, npm run build = sạch (14/14 trang prerender). " +
+        "openapi.json FE trùng byte với BE (sha256 d4bd81ff...), src/types/api.gen.ts đúng là bản regen từ nó."
+};
 const REVIEW_STATE = {
-  // ── 2.1 Frontend — Kiến trúc App Router (group 7)
+  // 2.1 App Router (7) — thiếu loading.tsx/error.tsx (7-4)
   "7-0": true, "7-1": true, "7-2": true, "7-3": true,
-  // ── 2.2 Gọi API & State (group 8)
+  // 2.2 Gọi API & State (8) — đạt toàn bộ
   "8-0": true, "8-1": true, "8-2": true, "8-3": true, "8-4": true,
-  // ── 2.3 Auth phía client (group 9) — Bearer+localStorage là quyết định đã chốt,
-  //    mitigations: CSP connect-src khoá origin, token qua #fragment và xoá ngay
+  // 2.3 Auth phía client (9) — Bearer+localStorage là quyết định đã chốt; CSP connect-src + token qua fragment + replaceState
   "9-0": true, "9-1": true, "9-2": true, "9-3": true,
-  // ── 2.4 UI/UX/A11y (group 10) — 10-0 fail (reviews thiếu error state), 10-2/10-3 gap
-  "10-1": true, "10-4": true,
-  // ── 2.5 Type & Contract (group 11)
-  "11-0": true, "11-1": true, "11-2": true,
-  // ── 3.4 Security dữ liệu & bí mật (group 15) — xét từ phía FE
+  // 2.4 UI/UX/a11y (10) — trượt 10-2 (icon thiếu aria-hidden), 10-3 (mobile)
+  "10-0": true, "10-1": true, "10-4": true,
+  // 2.5 Type & Contract (11) — trượt 11-0 (User vs MeResponse), 11-1 (OrgTone lệch enum BE)
+  "11-2": true,
+  // 3.4 Bí mật (15) — phần kiểm được từ phía FE
   "15-0": true, "15-1": true,
-  // ── 4.2 Performance Frontend (group 17)
+  // 4.2 Perf FE (17) — đạt toàn bộ (build: dashboard 118kB < ngân sách 300kB)
   "17-0": true, "17-1": true, "17-2": true, "17-3": true,
-  // ── 6 Convention (group 19) — 19-4 fail (dead code/dep thừa)
-  "19-0": true, "19-1": true, "19-2": true, "19-5": true,
-  // ── 7 API Contract & type-drift (group 20) — 20-0 tick lại sau fix efdcf70/ab096eb (CONTRACT-API.md đã đồng bộ, types:gen + typecheck PASS)
-  "20-0": true, "20-1": true, "20-2": true, "20-3": true,
-  // ── 8 Testing (group 21) — FE không có test nào → không tick
-  // ── 9 CI/CD (group 22) — 22-0 fail (CI thiếu build+test)
-  "22-1": true, "22-2": true,
-  // ── 11.1 Deploy & Env (group 24) — 24-1 chưa kiểm chứng domain production
+  // 6 Convention (19) — trượt 19-0 (không có Prettier config ở cả 2 repo)
+  "19-1": true, "19-2": true, "19-4": true, "19-5": true,
+  // 7 Contract & type-drift (20) — trượt 20-1 (type FE không đối chiếu được với spec: User)
+  "20-0": true, "20-2": true, "20-3": true,
+  // 9 CI/CD (22) — trượt 22-0 (CI FE thiếu bước build + test)
+  "22-1": true, "22-4": true,
+  // 11.1 Deploy & Env (24)
   "24-0": true,
-  // ── 11.2 i18n & a11y (group 25)
+  // 11.2 i18n & a11y (25) — trượt 25-0 (chuỗi UI rải rác), 25-2 (a11y gap)
   "25-1": true,
-  // ── 12.1 Layout (group 26)
-  "26-0": true, "26-1": true, "26-2": true, "26-3": true,
-  // ── 12.2 Sidebar (group 27) — 27-2 icon thiếu aria-hidden; 27-3 chưa có dot thông báo
-  "27-0": true, "27-1": true, "27-4": true, "27-5": true,
-  // ── 12.3 Responsive (group 28) — 28-1 fail (mobile không xem được chi tiết review); 28-0 chưa test trình duyệt
-  // ── 12.4 Loading/Empty/Error (group 29) — 29-0 fail (reviews thiếu error state)
-  "29-1": true, "29-2": true, "29-3": true, "29-4": true,
-  // ── 12.5 Form (group 30) — 30-0/1/2 fail (lỗi chỉ hiện toast, không cạnh field)
-  "30-3": true,
-  // ── 12.6 Toast (group 31) — 31-1 fail (toast lỗi cũng tự đóng 4.2s)
-  "31-0": true, "31-2": true,
-  // ── 12.7 Design system (group 32)
+  // 12.1 Layout (26) — trượt 26-2 (sidebar không cuộn độc lập)
+  "26-0": true, "26-1": true, "26-3": true,
+  // 12.2 Sidebar (27) — trượt 27-2 (lucide không tự set aria-hidden)
+  "27-0": true, "27-1": true, "27-3": true, "27-4": true, "27-5": true,
+  // 12.3 Responsive (28) — trượt 28-0/28-1 (chi tiết review ẩn <lg), 28-2 (touch target <44px)
+  "28-3": true,
+  // 12.4 Loading/Empty/Error (29) — đạt toàn bộ
+  "29-0": true, "29-1": true, "29-2": true, "29-3": true, "29-4": true,
+  // 12.5 Form (30) — 30-2 ĐÃ PASS lượt này; trượt 30-4 (không chặn mất dữ liệu khi rời form)
+  "30-0": true, "30-1": true, "30-2": true, "30-3": true,
+  // 12.6 Feedback & Toast (31) — trượt 31-0 (toast Settings báo sai), 31-1 (toast lỗi tự đóng, không giới hạn stack)
+  "31-2": true,
+  // 12.7 Design System (32) — đạt toàn bộ
   "32-0": true, "32-1": true, "32-2": true, "32-3": true,
-  // ── 12.8 A11y (group 33) — 33-1 contrast teal fail AA; 33-3 dialog không focus trap
+  // 12.8 a11y (33) — trượt 33-1 (chưa đo contrast), 33-2 (aria-hidden), 33-3 (focus trap)
   "33-0": true, "33-4": true,
 };
 
