@@ -305,8 +305,8 @@ const REVIEW_STATE = {
   "13-0": true, "13-1": true, "13-3": true,
   // ── 3.3 Truy cập & Input (14)
   "14-0": true, "14-1": true, "14-2": true, "14-3": true,
-  // ── 3.4 Dữ liệu & Bí mật (15) — 15-0 KHÔNG tick: mật khẩu DB commit trong scripts/create-app-role.sql:7
-  "15-1": true, "15-2": true, "15-3": true, "15-4": true,
+  // ── 3.4 Dữ liệu & Bí mật (15) — 15-0 ĐÃ FIX (BE 91dbde3): create-app-role.sql không còn hardcode mật khẩu, nhận qua biến psql -v. Residual vận hành: rotate mật khẩu app_user vì giá trị cũ vẫn nằm trong git history.
+  "15-0": true, "15-1": true, "15-2": true, "15-3": true, "15-4": true,
   // ── 4.1 Performance backend (16) — 16-2 KHÔNG tick: connection.findMany kéo cả cột token @db.Text rồi mới bỏ
   "16-0": true, "16-1": true, "16-3": true, "16-4": true,
   // ── 5. Database & Prisma (18) — 18-3 (không khai onDelete), 18-7 (migrate deploy vẫn thủ công, migration prod chưa apply) KHÔNG tick
