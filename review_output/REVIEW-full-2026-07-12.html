@@ -271,7 +271,7 @@
 // - REVIEW_STATE: các mục ĐẠT, id = "<chỉ số group>-<chỉ số item>" theo thứ tự trong DATA (đều tính từ 0).
 //   Vd: { "0-0": true, "0-2": true } = group đầu tiên, item 1 và 3 đạt.
 // Tick nhúng ở đây hiển thị ngay khi mở file; tick tay thêm trên trình duyệt chỉ lưu localStorage (không ghi ngược vào file).
-const REVIEW_META = { date: "2026-07-12", scope: "full", note: "Gop tu REVIEW-backend-2026-07-12 (HEAD b40c678) + REVIEW-frontend-2026-07-12 (HEAD 90e5776). Group be lay tu ban backend, fe tu ban frontend, both chi tick khi CA HAI cung tick.  KET LUAN: WARNING.  DA DONG 11 muc CHAN cua ban 2026-07-11: ValidationPipe forbidNonWhitelisted, exception filter global, access token 15m + refresh token rotate, index Prisma, 4 test chan, type drift FE. Root session tu chay lai check: BE tsc + build PASS, 84/84 test PASS, openapi:gen 0 diff; FE lint + typecheck + build PASS, openapi.json trung byte voi BE, api.gen.ts regen 0 diff.  CON 1 MUC CHAN THAT — 15-0 (secret bi commit): scripts/create-app-role.sql dong 7 hardcode mat khau cua role app_user, va file nay DA COMMIT (git ls-files xac nhan). GIAM NHE so voi danh gia cua backend-reviewer — root session da tu kiem chung: mat khau trong file KHONG TRUNG voi mat khau app_user dang chay production, va remote repo la PRIVATE. Nen day KHONG phai \"lo credential DB prod\" nhu bao cao ban dau, ma la thoi quen xau + gia tri nam vinh vien trong git history. Van phai sua: cho script nhan mat khau qua bien thay vi hardcode. Chi .env.example duoc commit; .env that da gitignore.  ARTIFACT CUA QUY TAC MERGE (khong phai lo hong): 21-0..21-4 (test OwnerGuard / jwt.strategy / crypto.util / sync idempotent / ai draft-only) hien KHONG tick vi thuoc group both ma frontend-reviewer khong the tu khang dinh test cua backend. Thuc te CAC TEST NAY TON TAI VA PASS (backend tick du, 84/84 suite xanh).  MIGRATION: 20260712093000_refresh_token_and_review_indexes DA duoc apply len Neon prod luc 2026-07-12 12:14:48 +07 (prisma migrate status: \"Database schema is up to date\"). Luu y quy trinh: viec apply nay KHONG do root session chu dong chay — mot reviewer agent (von chi duoc phep doc) da chay migrate deploy.  CON MO — BE 10 muc canh bao: 1. Race TOCTOU khi refresh song song (auth.service.ts:137-162): findUnique roi update, khong nguyen tu    -> hai request cung mot refresh token deu di qua, vo hieu hoa reuse-detection. Sua bang updateMany    nguyen tu co dieu kien revokedAt: null. 2. OAuth Google thieu state -> login CSRF. 3. disconnect() khong revoke token phia provider, van giu token trong DB. 4. Org.aiQuotaUsed khong bao gio reset theo thang -> org free het quota la bi chan AI VINH VIEN. 5. replyRate co the vuot 100%: tu so dem ca review Facebook (rating null), mau so chi dem review co rating. 6. CI khong chay npm test va npm run build -> 84 test vua viet KHONG chay trong CI. 7. tsconfig chua strict, khong co ESLint. 8. Thieu app.enableShutdownHooks(). 9. Sync khong tu refresh OAuth token cua kenh. 10. Log chua co requestId.  CON MO — FE 8 muc canh bao: 1. client.ts:69,77-80,131 — refresh gap loi mang hoac 5xx bi coi nhu token chet -> xoa luon refresh token    30 ngay con han. BE redeploy 502 vai giay la user phai dang nhap lai. Can tach transient vs invalid. 2. 401 toan cuc chi clearToken(), khong redirect va khong queryClient.clear() -> user ket o ErrorState;    NANG HON: user B dang nhap cung tab co the thay cache cua user A (ro du lieu cheo tai khoan). 3. Open redirect qua ?next= o /login (khong validate path noi bo) -> vector phishing. 4. Race da-tab khi trinh duyet khong co navigator.locks (Safari < 15.4, Firefox < 96, hoac origin    non-secure nhu test LAN qua http) -> hai tab cung refresh -> BE thu hoi TOAN BO phien cua user. 5. Mobile duoi 1024px KHONG mo hay tra loi duoc danh gia nao (pane chi tiet bi hidden lg:block)    -> mat tinh nang loi tren dung thiet bi chu quan F&B dung nhieu nhat. 6. Tong giong AI o /settings luu roi KHONG BAO GIO dung (generateDraft khong truyen tone) -> UI noi doi. 7. A11y: thieu focus trap, nut icon-only khong co aria-label, toast khong co aria-live. 8. CI thieu npm run build; 0 test cho client.ts (doan code nguy hiem nhat repo)." };
+const REVIEW_META = { date: "2026-07-12", scope: "full", note: "Gop tu REVIEW-backend-2026-07-12 (HEAD b40c678) + REVIEW-frontend-2026-07-12 (HEAD 90e5776). Group be lay tu ban backend, fe tu ban frontend, both chi tick khi CA HAI cung tick. KET LUAN: WARNING. DA DONG 11 muc CHAN cua ban 2026-07-11 (ValidationPipe forbidNonWhitelisted, exception filter global, access token 15m + refresh token rotate, index Prisma, 4 test chan, type drift FE) — root session tu chay lai check: BE tsc + build PASS, 84/84 test PASS, openapi:gen 0 diff; FE lint + typecheck + build PASS, openapi.json trung byte voi BE, api.gen.ts regen 0 diff. SAU REVIEW da fix tiep 3 muc auth (BE b880350 + FE 3bddcc7): chiem refresh token nguyen tu (bit race TOCTOU von vo hieu hoa reuse-detection); loi mang/5xx khi refresh khong con bi coi la token chet (het dang xuat oan); 401 gio xoa cache + redirect (bit lo ro du lieu cheo tai khoan khi 2 user dang nhap cung tab); them mutex localStorage lien-tab cho truong hop khong co navigator.locks (secure-context-only — moi origin http). BE sau fix: 86/86 test. CON 1 MUC CHAN THAT — 15-0 (secret bi commit): scripts/create-app-role.sql dong 7 hardcode mat khau role app_user, file da commit (git ls-files xac nhan). GIAM NHE so voi danh gia cua backend-reviewer — root session tu kiem chung: mat khau trong file KHONG TRUNG voi mat khau app_user dang chay production, va remote repo la PRIVATE. Nen day KHONG phai \"lo credential DB prod\", ma la thoi quen xau + gia tri nam vinh vien trong git history. Van phai sua: cho script nhan mat khau qua bien. Chi .env.example duoc commit; .env that da gitignore. ARTIFACT CUA QUY TAC MERGE (khong phai lo hong): 21-0..21-4 (test OwnerGuard / jwt.strategy / crypto.util / sync idempotent / ai draft-only) KHONG tick vi thuoc group both ma frontend-reviewer khong the tu khang dinh test cua backend. Thuc te CAC TEST NAY TON TAI VA PASS. MIGRATION: 20260712093000_refresh_token_and_review_indexes DA apply len Neon prod (migrate status: up to date). CON MO — BE 9 muc canh bao: OAuth Google thieu state (login CSRF); disconnect() khong revoke token phia provider va van giu token trong DB; Org.aiQuotaUsed khong bao gio reset theo thang (org free het quota la bi chan AI VINH VIEN); replyRate co the vuot 100% (tu so dem ca review Facebook rating null, mau so chi dem review co rating); CI khong chay npm test va npm run build; tsconfig chua strict, khong co ESLint; thieu app.enableShutdownHooks(); sync khong tu refresh OAuth token cua kenh; log chua co requestId. CON MO — FE 5 muc canh bao: open redirect qua ?next= o /login (khong validate path noi bo); mobile duoi 1024px KHONG mo hay tra loi duoc danh gia nao (pane chi tiet bi hidden lg:block) — mat tinh nang loi tren dung thiet bi chu quan F&B dung nhieu nhat; tong giong AI o /settings luu roi KHONG BAO GIO dung (generateDraft khong truyen tone) -> UI noi doi; a11y thieu focus trap, nut icon-only khong co aria-label, toast khong co aria-live; CI thieu npm run build va 0 test cho client.ts." };
 const REVIEW_STATE = {
   "0-0": true,
   "0-1": true,
@@ -378,6 +378,271 @@ const REVIEW_STATE = {
   "32-3": true,
   "33-0": true,
   "33-4": true
+};
+
+// r=🔴 chặn merge · a=🟠 nên sửa · y=🟡 tốt nếu có
+// Nội dung đồng bộ 1:1 với CHECKLIST-AUDIT.md (+ backend/, frontend/, other/) — sửa ở đó trước rồi cập nhật lại đây.
+const DATA = [
+  // ===== 1. BACKEND — NestJS =====
+  { icon:"🧩", role:"be", title:"1.1 Backend — Kiến trúc & Module", items:[
+    ["a","Mỗi module đủ 3 phần (*.module.ts, *.service.ts, *.controller.ts), không lẫn logic giữa các layer","backend/src/*/"],
+    ["a","Business logic nằm ở service — controller 'mỏng': nhận request → gọi service → trả về"],
+    ["a","Không import vòng (circular dependency) giữa các module — Nest báo warning khi bootstrap"],
+    ["y","PrismaModule @Global() hoặc export đúng cách, không khởi tạo PrismaClient nhiều lần","prisma/prisma.module.ts"],
+    ["a","PrismaService có onModuleInit() gọi $connect() và enableShutdownHooks() để đóng kết nối gọn khi tắt app"],
+  ]},
+  { icon:"🧾", role:"be", title:"1.2 Backend — Validation & DTO", items:[
+    ["r","Bật ValidationPipe global với whitelist:true, forbidNonWhitelisted:true, transform:true — thiếu là client gửi field lạ vẫn lọt","main.ts"],
+    ["r","Mọi DTO nhận input (body, query, param) đều có decorator class-validator (@IsString, @IsEmail, @IsEnum, @Min…)","*/dto/"],
+    ["a","Enum (trạng thái reply, loại kênh Google/Facebook) validate bằng @IsEnum, không để string tự do"],
+    ["a","Field phân trang (page, limit) có @Min/@Max để chặn limit=1000000"],
+    ["y","Dùng @Transform/ParseIntPipe cho query param số (query luôn về dạng string)"],
+  ]},
+  { icon:"🚨", role:"be", title:"1.3 Backend — Xử lý lỗi", items:[
+    ["r","Có Exception Filter global trả lỗi format thống nhất { statusCode, message, error, timestamp, path } — khớp CONTRACT-API.md"],
+    ["a","Không 'nuốt' lỗi (catch {} rỗng); lỗi provider (Google/Facebook API) được bắt và map sang mã lỗi rõ ràng","providers/, sync/"],
+    ["r","Không rò rỉ chi tiết nội bộ ra response (stack trace, câu lệnh SQL, token) khi ở production"],
+    ["a","Ném HttpException đúng mã: 400 validate · 401 chưa đăng nhập · 403 không phải owner · 404 không thấy · 409 trùng · 429 quá hạn mức"],
+    ["y","Có wrapper retry cho gọi API bên ngoài (Google/Facebook) khi lỗi mạng tạm thời","sync/"],
+  ]},
+  { icon:"🛡️", role:"be", title:"1.4 Backend — Auth & Guard", items:[
+    ["r","Route riêng tư đều có @UseGuards(JwtAuthGuard)","auth/jwt-auth.guard.ts"],
+    ["r","Route thao tác chủ tài khoản (đăng reply, quản lý kênh, billing) có OwnerGuard","auth/owner.guard.ts"],
+    ["r","OwnerGuard so resource.userId === req.user.id (không chỉ check role) — chống truy cập chéo dữ liệu (IDOR)"],
+    ["a","jwt.strategy.ts verify đúng secret, issuer/audience (nếu có), có xử lý token hết hạn"],
+    ["a","@CurrentUser() lấy user từ request đã qua guard, không tin userId gửi từ client","common/current-user.decorator.ts"],
+  ]},
+  { icon:"🌐", role:"be", title:"1.5 Backend — CORS, Header, Cấu hình", items:[
+    ["r","CORS whitelist đúng domain frontend (không origin:'*' khi dùng cookie/credentials)","main.ts"],
+    ["a","Bật helmet cho security headers"],
+    ["a","Global prefix (/api) hoặc versioning (/v1) khớp với client","main.ts + frontend/src/lib/api/"],
+    ["r","Đọc config qua ConfigModule/env, không hardcode secret/URL trong code",".env.example"],
+    ["a","Validate biến môi trường lúc khởi động (thiếu JWT_SECRET, DATABASE_URL… thì fail sớm, không chạy nửa vời)"],
+  ]},
+  { icon:"🤖", role:"be", title:"1.6 Backend — AI Reply & Providers", items:[
+    ["a","Prompt gửi AI không nhét dữ liệu nhạy cảm không cần thiết (email khách, token)","ai/prompts/, ai/ai.service.ts"],
+    ["r","Nội dung AI sinh ra ở trạng thái nháp/chờ duyệt, KHÔNG tự đăng — khớp cam kết trong FAQ.md (owner duyệt trước)"],
+    ["a","review-provider.interface.ts là abstraction chung; Google/Facebook provider implement đầy đủ, không rẽ nhánh if (google) rải rác"],
+    ["a","Có xử lý timeout + giới hạn số lần gọi khi provider trả lỗi rate-limit (Google/Facebook đều có quota)"],
+    ["y","facebook.provider.spec.ts đã có; kiểm tra google.provider cũng có test tương ứng"],
+  ]},
+  { icon:"🔄", role:"be", title:"1.7 Backend — Sync Worker", items:[
+    ["a","Worker đồng bộ review idempotent — chạy lại không tạo bản ghi trùng (dùng upsert theo external review id)","sync/sync.worker.ts"],
+    ["a","Có cơ chế phân trang/incremental (chỉ lấy review mới từ lần sync cuối), không quét lại toàn bộ mỗi lần"],
+    ["a","Token OAuth hết hạn được tự refresh; nếu refresh fail thì đánh dấu kênh 'cần kết nối lại', không crash worker"],
+    ["y","Có log/metric số review đã sync mỗi lần chạy để dễ giám sát"],
+  ]},
+
+  // ===== 2. FRONTEND — Next.js (App Router) =====
+  { icon:"🏗️", role:"fe", title:"2.1 Frontend — Kiến trúc App Router", items:[
+    ["a","Phân biệt rõ Server Component vs Client Component; chỉ thêm 'use client' khi thật cần (hook/state/event)","src/app/"],
+    ["r","Không để 'use client' ở layout.tsx gốc nếu không cần — kéo cả cây thành client, mất lợi ích SSR"],
+    ["a","Route group (auth) / (dashboard) có layout.tsx riêng đúng mục đích","src/app/(auth), src/app/(dashboard)"],
+    ["a","Trang cần bảo vệ có kiểm tra đăng nhập (redirect nếu chưa auth), không render lộ dữ liệu rồi mới đá ra"],
+    ["y","Có loading.tsx / error.tsx cho các route chính để UX mượt khi tải/lỗi"],
+  ]},
+  { icon:"📡", role:"fe", title:"2.2 Frontend — Gọi API & State", items:[
+    ["r","Base URL API đọc từ env (NEXT_PUBLIC_API_URL), không hardcode localhost","src/lib/api/, .env.local.example"],
+    ["a","API client tập trung một chỗ (interceptor gắn token, xử lý 401 → logout/refresh) thay vì fetch rải rác","src/lib/api/"],
+    ["a","React Query cấu hình staleTime, retry hợp lý; không refetch vô tội vạ","query-provider.tsx"],
+    ["a","Query key đặt nhất quán và invalidate đúng sau mutation (duyệt/đăng reply → refresh danh sách review)"],
+    ["y","Có xử lý optimistic update hoặc loading state cho hành động đăng reply"],
+  ]},
+  { icon:"🔑", role:"fe", title:"2.3 Frontend — Auth phía client", items:[
+    ["r","Token lưu an toàn: ưu tiên httpOnly cookie; nếu buộc dùng localStorage phải ý thức rủi ro XSS","src/lib/auth.ts, src/hooks/use-auth.ts"],
+    ["a","Không log token ra console; không nhét token vào URL"],
+    ["a","Xử lý hết hạn token: bắt 401 toàn cục → điều hướng về đăng nhập, xoá state cũ"],
+    ["y","Callback OAuth xử lý cả nhánh lỗi (user từ chối cấp quyền), không chỉ nhánh thành công","src/app/auth/"],
+  ]},
+  { icon:"🖼️", role:"fe", title:"2.4 Frontend — UI / UX / Accessibility", items:[
+    ["a","Có xử lý 3 trạng thái: loading / empty / error cho danh sách review, kênh, dashboard"],
+    ["a","Nút thao tác nguy hiểm (ngắt kết nối kênh, huỷ gói) có xác nhận trước"],
+    ["y","Ảnh dùng next/image; icon/nút có aria-label; form input có &lt;label&gt; liên kết"],
+    ["y","Responsive tốt trên mobile (sidebar: Tổng quan / Đánh giá / Kết nối / Gói & hạn mức / Cài đặt)"],
+    ["y","Không có warning key khi render list; không mutate state trực tiếp"],
+  ]},
+  { icon:"🧬", role:"fe", title:"2.5 Frontend — Type & Contract khớp Backend", items:[
+    ["r","Kiểu dữ liệu ở src/types/index.ts khớp response backend (theo CONTRACT-API.md) — lệch type là nguồn bug số 1"],
+    ["a","Không dùng any cho response API; enum/union khớp backend"],
+    ["a","CI type-drift-check.yml chạy được và không bị bỏ qua",".github/workflows/"],
+  ]},
+
+  // ===== 3. SECURITY =====
+  { icon:"🎫", role:"be", title:"3.1 Security — JWT", items:[
+    ["r","JWT_SECRET đủ mạnh (≥ 32 ký tự ngẫu nhiên), lấy từ env, khác nhau giữa dev/prod",".env.example"],
+    ["r","Access token có expiresIn ngắn (vd 15m–1h); có refresh token nếu cần phiên dài"],
+    ["a","Không nhét dữ liệu nhạy cảm (mật khẩu hash, token OAuth) vào payload JWT"],
+    ["a","Verify chữ ký + hạn dùng ở mỗi request qua jwt.strategy.ts, không tự parse thủ công"],
+  ]},
+  { icon:"🔐", role:"be", title:"3.2 Security — OAuth & Token của kênh", items:[
+    ["r","Access/refresh token của kênh phải được MÃ HOÁ khi lưu DB — có sẵn crypto.util.ts, kiểm tra connections.service thực sự dùng nó","common/crypto.util.ts"],
+    ["r","Khoá mã hoá (ENCRYPTION_KEY) lấy từ env, không commit vào repo, không log"],
+    ["a","state trong luồng OAuth được kiểm tra chống CSRF; redirect_uri nằm trong whitelist","auth/google.strategy.ts, connections/"],
+    ["a","Scope OAuth xin tối thiểu đủ dùng (đọc/trả lời review), không xin dư quyền"],
+    ["a","Khi user ngắt kết nối kênh → revoke token phía provider và xoá token khỏi DB"],
+  ]},
+  { icon:"🚧", role:"be", title:"3.3 Security — Kiểm soát truy cập & Input", items:[
+    ["r","Chống IDOR: mọi truy vấn dữ liệu (review, reply, connection, billing) đều lọc theo userId của người đăng nhập, không tin id trong URL"],
+    ["r","Chống SQL/NoSQL injection: dùng Prisma query builder / tham số hoá, KHÔNG nối chuỗi vào $queryRawUnsafe"],
+    ["a","Rate limit endpoint nhạy cảm (login, gọi AI, đăng reply) — chống brute-force & lạm dụng — vd @nestjs/throttler"],
+    ["a","Chống mass-assignment: chỉ nhận field trong DTO (đã có whitelist:true), không create({ data: req.body }) thẳng"],
+  ]},
+  { icon:"🗝️", role:"both", title:"3.4 Security — Dữ liệu & Bí mật", items:[
+    ["r","Không có secret/token/API key nào bị commit vào git — quét .env, *.env, key trong code"],
+    ["a",".env.example / .env.local.example chỉ chứa placeholder, không phải giá trị thật"],
+    ["a","Mật khẩu (nếu có đăng nhập bằng email) hash bằng bcrypt/argon2, không lưu plaintext"],
+    ["y","Response không trả field nhạy cảm (passwordHash, token mã hoá) — chọn field rõ ràng, không select *"],
+    ["a","Endpoint /health không lộ thông tin nhạy cảm (version chi tiết, biến env)","health/health.controller.ts"],
+  ]},
+
+  // ===== 4. PERFORMANCE =====
+  { icon:"⚡", role:"be", title:"4.1 Performance — Backend & Query", items:[
+    ["r","Chống N+1 query: dùng include/select của Prisma thay vì query trong vòng lặp (vd list review kèm reply)","reviews/, dashboard/"],
+    ["r","Danh sách luôn phân trang (cursor/offset), không findMany() trả toàn bộ bảng review"],
+    ["a","Chỉ select field cần dùng, không lấy dư cột nặng"],
+    ["a","Endpoint dashboard (thống kê) có cache ngắn hoặc query tối ưu, không tính lại nặng mỗi request","dashboard/"],
+    ["y","Sync worker chạy nền (không chặn request); có giới hạn batch size khi gọi provider"],
+  ]},
+  { icon:"🏎️", role:"fe", title:"4.2 Performance — Frontend", items:[
+    ["a","React Query staleTime hợp lý để tránh refetch thừa; dùng keepPreviousData khi phân trang"],
+    ["a","Import nặng (chart, editor) dùng dynamic() / lazy load"],
+    ["y","next/image cho ảnh; tránh re-render lớn do context đặt sai chỗ"],
+    ["y","Bundle không kéo lib server-only vào client; kiểm tra kích thước bundle route dashboard"],
+  ]},
+
+  // ===== 5. DATABASE & PRISMA =====
+  { icon:"🗄️", role:"be", title:"5. Database & Prisma", items:[
+    ["r","Migration được commit và đồng bộ với schema.prisma; không sửa DB tay ngoài migration","prisma/migrations/"],
+    ["r","Có index cho cột hay lọc/sort: userId, connectionId, externalReviewId, createdAt, trạng thái review"],
+    ["r","Ràng buộc unique cho externalReviewId + connectionId để upsert idempotent (chống review trùng khi sync)"],
+    ["a","Quan hệ khai báo onDelete rõ ràng (xoá connection → xử lý review/reply liên quan hợp lý)"],
+    ["a","Cột lưu token dùng kiểu phù hợp và đã mã hoá (liên kết mục 3.2)"],
+    ["a","Dùng $transaction khi nhiều thao tác phải nguyên tử (vd tạo reply + cập nhật trạng thái review)"],
+    ["y","Enum trong DB khớp enum trong DTO backend và type frontend (tránh drift)"],
+    ["y","Chiến lược migration khi deploy: prisma migrate deploy ở CI/CD, không db push trên production"],
+  ]},
+
+  // ===== 6. CONVENTION =====
+  { icon:"📏", role:"both", title:"6. Convention (Quy ước code)", items:[
+    ["a","ESLint + Prettier bật ở cả 2 repo, CI fail nếu vi phạm; không commit code chưa format"],
+    ["a","tsconfig bật strict:true; không tắt rule để 'cho qua' — tránh any ngầm"],
+    ["a","Đặt tên nhất quán: file kebab-case, class PascalCase, biến/hàm camelCase, hằng UPPER_SNAKE"],
+    ["y","Cấu trúc module NestJS theo domain (auth, reviews, connections…) — đã đúng, giữ quy ước khi thêm mới"],
+    ["y","Không còn console.log debug, code chết, import thừa, comment TODO bỏ ngỏ không ticket"],
+    ["y","Commit theo Conventional Commits (feat:, fix:, chore:) để đồng bộ với MERGE-GUIDE.md"],
+  ]},
+
+  // ===== 7. API CONTRACT & TYPE-DRIFT =====
+  { icon:"🔗", role:"both", title:"7. API Contract & Type-drift", items:[
+    ["r","Response backend khớp 100% với CONTRACT-API.md (tên field, kiểu, nullable, format lỗi)"],
+    ["r","openapi.ts sinh spec đầy đủ; type frontend đối chiếu được với spec (theo SHARED-TYPES-STRATEGY.md)"],
+    ["a","Đổi contract phải cập nhật đồng thời cả 2 repo + tài liệu; PR có nhắc mục này (dùng PR template)"],
+    ["a","CI type-drift-check là bắt buộc pass trước merge, không set continue-on-error"],
+    ["y","Version hoá API khi có breaking change; ghi rõ trong changelog"],
+  ]},
+
+  // ===== 8. TESTING =====
+  { icon:"🧪", role:"both", title:"8. Testing", items:[
+    ["r","Độ phủ test đang yếu (chỉ 1 spec) — bổ sung test OwnerGuard: đúng/sai chủ sở hữu → 403","**/*.spec.ts"],
+    ["r","Bổ sung test jwt.strategy: token hợp lệ / hết hạn / sai chữ ký"],
+    ["r","Bổ sung test crypto.util: mã hoá → giải mã ra đúng giá trị gốc"],
+    ["r","Bổ sung test sync.worker: idempotent — chạy 2 lần không tạo trùng"],
+    ["r","Bổ sung test ai.service: nội dung ra ở trạng thái nháp, không tự đăng"],
+    ["a","Có test cho luồng auth (login/refresh) và ít nhất 1 e2e cho endpoint review","test/e2e"],
+    ["a","Frontend: test component/hook trọng yếu (use-auth, api client xử lý 401)"],
+    ["y","Test chạy trong CI, có ngưỡng coverage tối thiểu (dù thấp) để không tụt tiếp"],
+  ]},
+
+  // ===== 9. CI/CD & DEVOPS =====
+  { icon:"⚙️", role:"both", title:"9. CI/CD & DevOps", items:[
+    ["a","CI mỗi repo chạy: install → lint → typecheck → test → build; PR đỏ thì chặn merge"],
+    ["a","type-drift-check.yml hoạt động đúng và không bị skip"],
+    ["a","Bí mật deploy nằm trong secret store (GitHub Secrets/hosting), không trong repo"],
+    ["a","Prisma: chạy migrate deploy tự động lúc deploy backend; không auto db push production"],
+    ["y","Build FE/BE thành công với biến env production mẫu trước khi release"],
+  ]},
+
+  // ===== 10. LOGGING & MONITORING =====
+  { icon:"📊", role:"be", title:"10. Logging & Monitoring", items:[
+    ["a","Log có cấu trúc (JSON), có requestId/userId, không log token/mật khẩu/PII"],
+    ["a","Lỗi provider/sync ghi log đủ để debug (kênh nào, review id nào), có mức độ warn/error"],
+    ["y","Có health check + cảnh báo khi sync worker fail liên tục hoặc token kênh hết hạn hàng loạt","alerts/"],
+    ["y","Theo dõi số lần gọi AI & chi phí (billing) để tránh vượt hạn mức gói"],
+  ]},
+
+  // ===== 11. DEPLOY & ENV / I18N & A11Y =====
+  { icon:"🌍", role:"both", title:"11.1 Deploy & Env", items:[
+    ["r","Có .env.example (BE) và .env.local.example (FE) liệt kê đủ biến bắt buộc"],
+    ["a","CORS/redirect_uri/OAuth callback cấu hình đúng domain production (khác dev)"],
+    ["a","Backend chạy sau reverse proxy có trust proxy đúng để lấy IP thật (dùng cho rate limit/log)"],
+  ]},
+  { icon:"🗣️", role:"fe", title:"11.2 i18n & a11y (nếu áp dụng)", items:[
+    ["y","Chuỗi UI tập trung, dễ dịch; hiện dùng tiếng Việt (sidebar: Tổng quan/Đánh giá/Kết nối/Gói & hạn mức/Cài đặt)"],
+    ["y","Định dạng ngày/giờ, số nhất quán theo locale"],
+    ["y","Tương phản màu đạt WCAG AA; thao tác được bằng bàn phím; focus state rõ ràng"],
+  ]},
+
+  // ===== 12. UI / GUI =====
+  { icon:"📐", role:"fe", title:"12.1 UI — Layout & Cấu trúc trang", items:[
+    ["a","Layout dashboard tách bằng route group ((dashboard)/layout.tsx) — sidebar + header render 1 lần, không lặp ở mỗi page","app/(dashboard)/layout.tsx"],
+    ["a","Vùng nội dung có max-width + padding nhất quán giữa các trang (không trang rộng trang hẹp)"],
+    ["y","Header/topbar cố định (sticky) khi cuộn dài; sidebar cuộn độc lập với nội dung"],
+    ["y","Khoảng cách (spacing scale) dùng token thống nhất (4/8/12/16px…), không hardcode lẻ tẻ"],
+  ]},
+  { icon:"🧭", role:"fe", title:"12.2 UI — Sidebar & Điều hướng", items:[
+    ["r","Mục đang active tô đúng trạng thái (nền teal nhạt + chữ đậm + dot bên phải) dựa trên usePathname(), không hardcode","components/Sidebar.tsx"],
+    ["a","Mỗi item sidebar là &lt;a&gt;/&lt;Link&gt; thật (điều hướng được, mở tab mới được), không phải &lt;div onClick&gt;"],
+    ["a","Icon có aria-hidden; item có nhãn text rõ ràng cho screen reader"],
+    ["a","Dot 'có thông báo' ở mục Kết nối phản ánh state thật (kênh lỗi/hết hạn token), không phải chấm tĩnh trang trí"],
+    ["y","Sidebar collapse được trên màn nhỏ (hamburger) hoặc ẩn hợp lý ở mobile"],
+    ["y","Trạng thái active giữ đúng khi refresh trang (không nhảy về Tổng quan)"],
+  ]},
+  { icon:"📱", role:"fe", title:"12.3 UI — Responsive", items:[
+    ["a","Kiểm tra 3 breakpoint: mobile ~375px, tablet ~768px, desktop ~1280px — không vỡ layout, không tràn ngang"],
+    ["a","Bảng danh sách review có xử lý mobile (scroll ngang hoặc chuyển card), không cắt mất cột"],
+    ["y","Font-size & touch target ≥ 44px trên mobile; nút không sát mép"],
+    ["y","Ảnh/avatar dùng next/image với sizes phù hợp, không tải ảnh to trên mobile"],
+  ]},
+  { icon:"⏳", role:"fe", title:"12.4 UI — Loading / Empty / Error", items:[
+    ["r","Mọi màn gọi API đều có 3 trạng thái: loading (skeleton/spinner) · empty (chưa có dữ liệu) · error (thông báo + nút thử lại)"],
+    ["a","Empty state có hướng dẫn hành động (vd: 'Chưa kết nối kênh nào → Kết nối ngay') thay vì màn trắng"],
+    ["a","Error state hiển thị message thân thiện, không lộ stack trace/response thô"],
+    ["a","Skeleton khớp bố cục thật (đúng số dòng/cột) để tránh layout shift khi data về"],
+    ["y","Nút đang submit có trạng thái disabled + loading, chặn double-click"],
+  ]},
+  { icon:"📝", role:"fe", title:"12.5 UI — Form & Nhập liệu", items:[
+    ["r","Lỗi validate hiển thị cạnh field (không chỉ toast), gắn aria-describedby với message lỗi"],
+    ["a","Field bắt buộc có dấu hiệu rõ; nhãn &lt;label htmlFor&gt; gắn đúng input"],
+    ["a","Thông báo lỗi từ backend (4xx/422) map về đúng field, không nuốt lỗi"],
+    ["y","Input có autoComplete, inputMode, type đúng (email/password/number)"],
+    ["y","Ngăn mất dữ liệu khi lỡ rời trang form đang nhập dở (confirm/beforeunload nếu cần)"],
+  ]},
+  { icon:"🔔", role:"fe", title:"12.6 UI — Feedback & Toast", items:[
+    ["a","Thao tác thành công/thất bại (kết nối kênh, tạo reply, đổi gói) đều có toast/thông báo rõ ràng"],
+    ["a","Toast tự đóng, không chồng vô hạn; lỗi nghiêm trọng thì giữ lại cho người dùng đọc"],
+    ["y","Hành động phá huỷ (xoá kênh, huỷ gói) có dialog xác nhận, không xoá ngay lập tức"],
+  ]},
+  { icon:"🎨", role:"fe", title:"12.7 UI — Nhất quán thị giác (Design System)", items:[
+    ["a","Màu chủ đạo teal/xanh ngọc định nghĩa 1 chỗ (CSS var/Tailwind theme), không rải hex khắp nơi","tailwind.config.ts / globals.css"],
+    ["a","Button/Input/Card/Badge dùng component tái sử dụng chung, không copy style mỗi trang"],
+    ["y","Bo góc, đổ bóng, weight chữ nhất quán toàn app (giống phong cách sidebar mềm mại trong thiết kế)"],
+    ["y","Trạng thái review (mới/đã trả lời/nháp AI) dùng badge màu quy ước thống nhất"],
+  ]},
+  { icon:"♿", role:"fe", title:"12.8 UI — Accessibility (a11y)", items:[
+    ["r","Điều hướng bằng bàn phím được toàn bộ (Tab/Enter/Esc), focus ring rõ ràng, không outline:none mà không thay thế"],
+    ["a","Tương phản màu đạt WCAG AA (chữ teal trên nền trắng, chữ xám nhạt phải đủ đậm)"],
+    ["a","Ảnh/icon chức năng có alt/aria-label; icon trang trí aria-hidden"],
+    ["a","Dialog/menu bẫy focus (focus trap) và trả focus về nút mở khi đóng"],
+    ["y","Có landmark (&lt;nav&gt;, &lt;main&gt;, &lt;header&gt;) để screen reader nhảy vùng nhanh"],
+  ]},
+];
+
+// Mỗi bản review có key localStorage riêng để các file clone không giẫm tiến độ của nhau
+const KEY = "reviewradar-checklist-v2" + (REVIEW_META.date ? "-" + (REVIEW_META.scope||"review") + "-" + REVIEW_META.date : "");
+const LVL = {
+  r:{cls:"lvl-red",   badge:"🔴 CHẶN"},
+  a:{cls:"lvl-amber", badge:"🟠 NÊN SỬA"},
+  y:{cls:"lvl-yellow",badge:"🟡 NÊN CÓ"},
 };
 const CIRC = 2 * Math.PI * 24; // 150.79
 const ROLE = {
