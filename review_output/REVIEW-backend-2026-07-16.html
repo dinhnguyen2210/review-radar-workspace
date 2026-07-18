@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ReviewRadar · Bảng kiểm tra rà lỗi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --teal-900:#0f3d3a; --teal-700:#0f766e; --teal-600:#128278;
+    --teal-500:#14b8a6; --teal-100:#d5f0ec; --teal-50:#effbf9;
+    --ink:#132420; --ink-soft:#4a5c58; --muted:#7d8f8a;
+    --line:#e2ece9; --bg:#f4f8f7; --card:#ffffff;
+    --red:#e5484d; --amber:#e8930c; --yellow:#caa20a;
+    --red-bg:#fdecec; --amber-bg:#fdf1e0; --yellow-bg:#fbf6dc;
+    --ok:#0f9d78; --shadow:0 1px 2px rgba(15,61,58,.05),0 8px 24px -12px rgba(15,61,58,.18);
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+    background:
+      radial-gradient(1100px 500px at 100% -10%, #e4f4f1 0%, transparent 55%),
+      radial-gradient(900px 600px at -10% 110%, #eaf6f3 0%, transparent 50%),
+      var(--bg);
+    color:var(--ink); line-height:1.55; -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .app{display:grid; grid-template-columns:264px 1fr; min-height:100vh}
+
+  /* ===== SIDEBAR ===== */
+  .sidebar{
+    background:var(--card); border-right:1px solid var(--line);
+    padding:22px 16px; position:sticky; top:0; height:100vh;
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .brand{display:flex; align-items:center; gap:11px; padding:6px 8px 18px}
+  .brand-logo{
+    width:38px; height:38px; border-radius:11px; flex-shrink:0;
+    background:linear-gradient(145deg,var(--teal-500),var(--teal-700));
+    display:grid; place-items:center; color:#fff; box-shadow:0 6px 16px -6px var(--teal-500);
+  }
+  .brand-logo svg{width:21px;height:21px}
+  .brand-name{font-family:'Fraunces',serif; font-weight:600; font-size:19px; letter-spacing:-.3px}
+  .brand-name b{color:var(--teal-700)}
+  .nav-label{font-size:11px; text-transform:uppercase; letter-spacing:.11em; color:var(--muted); padding:14px 10px 6px; font-weight:600}
+  .nav-item{
+    display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:11px;
+    color:var(--ink-soft); text-decoration:none; font-weight:500; font-size:14.5px;
+    position:relative; transition:.16s ease; cursor:pointer; border:none; background:none; width:100%; text-align:left;
+  }
+  .nav-item svg{width:19px;height:19px;opacity:.75;flex-shrink:0}
+  .nav-item:hover{background:var(--teal-50); color:var(--teal-700)}
+  .nav-item.active{background:var(--teal-100); color:var(--teal-900); font-weight:600}
+  .nav-item.active svg{opacity:1}
+  .nav-item.active::after{
+    content:""; position:absolute; right:11px; width:7px; height:7px; border-radius:50%;
+    background:var(--teal-600); box-shadow:0 0 0 3px rgba(18,130,120,.16);
+  }
+  .sidebar-foot{margin-top:auto; padding:14px 10px 4px; border-top:1px solid var(--line); font-size:12px; color:var(--muted)}
+
+  /* ===== MAIN ===== */
+  .main{padding:30px clamp(18px,4vw,44px) 60px; max-width:1120px}
+  .topbar{display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:18px; margin-bottom:26px}
+  .page-title{font-family:'Fraunces',serif; font-weight:600; font-size:clamp(26px,3.4vw,34px); letter-spacing:-.6px; line-height:1.1}
+  .page-sub{color:var(--ink-soft); font-size:14.5px; margin-top:6px; max-width:60ch}
+
+  /* progress ring */
+  .progress-card{
+    display:flex; align-items:center; gap:16px; background:var(--card);
+    border:1px solid var(--line); border-radius:var(--radius); padding:14px 20px; box-shadow:var(--shadow);
+  }
+  .ring{position:relative; width:58px; height:58px}
+  .ring svg{transform:rotate(-90deg)}
+  .ring-num{position:absolute; inset:0; display:grid; place-items:center; font-weight:700; font-size:15px; color:var(--teal-700)}
+  .progress-meta small{display:block; color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.08em; font-weight:600}
+  .progress-meta strong{font-size:15px}
+
+  /* ===== TOOLBAR ===== */
+  .toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:22px}
+  .chip{
+    display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border-radius:999px;
+    border:1px solid var(--line); background:var(--card); color:var(--ink-soft);
+    font-size:13.5px; font-weight:600; cursor:pointer; transition:.15s;
+  }
+  .chip:hover{border-color:var(--teal-500); color:var(--teal-700)}
+  .chip.on{background:var(--teal-700); border-color:var(--teal-700); color:#fff}
+  .chip .dot{width:9px;height:9px;border-radius:50%}
+  .chip .cnt{font-size:12px; opacity:.7; font-weight:700}
+  .dot-red{background:var(--red)} .dot-amber{background:var(--amber)} .dot-yellow{background:var(--yellow)}
+  .spacer{flex:1}
+  .btn-ghost{
+    padding:8px 14px; border-radius:999px; border:1px solid var(--line); background:var(--card);
+    color:var(--ink-soft); font-weight:600; font-size:13.5px; cursor:pointer; transition:.15s; font-family:inherit;
+  }
+  .btn-ghost:hover{border-color:var(--red); color:var(--red)}
+  .search{
+    flex:1; min-width:180px; max-width:320px; padding:9px 14px; border-radius:999px;
+    border:1px solid var(--line); background:var(--card); font-family:inherit; font-size:14px; color:var(--ink);
+  }
+  .search:focus{outline:none; border-color:var(--teal-500); box-shadow:0 0 0 3px var(--teal-100)}
+
+  /* ===== ROLE FILTER ===== */
+  .toolbar-role{margin-top:-8px; margin-bottom:22px}
+  .role-label{font-size:13px; font-weight:700; color:var(--muted); margin-right:2px}
+  .chip-role{border-style:dashed}
+  .chip-role:hover{border-color:#6d28d9; color:#6d28d9}
+  .chip-role.on{background:#6d28d9; border-color:#6d28d9; border-style:solid; color:#fff}
+  /* Role badge trên group-head */
+  .role-badge{
+    display:inline-flex; align-items:center; padding:2px 9px; border-radius:999px;
+    font-size:11px; font-weight:800; letter-spacing:.3px; flex-shrink:0;
+    border:1px solid transparent;
+  }
+  .role-badge.be{background:#eef2ff; color:#3730a3; border-color:#c7d2fe}
+  .role-badge.fe{background:#fdf2f8; color:#9d174d; border-color:#fbcfe8}
+  .role-badge.both{background:#ecfdf5; color:#065f46; border-color:#a7f3d0}
+
+  /* ===== GROUPS ===== */
+  .group{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); margin-bottom:16px; box-shadow:var(--shadow); overflow:hidden}
+  .group-head{display:flex; align-items:center; gap:12px; padding:16px 20px; cursor:pointer; user-select:none}
+  .group-head:hover{background:var(--teal-50)}
+  .group-icon{font-size:19px}
+  .group-title{font-weight:700; font-size:15.5px; flex:1}
+  .group-bar{width:120px; height:7px; border-radius:99px; background:var(--line); overflow:hidden}
+  .group-bar span{display:block; height:100%; background:linear-gradient(90deg,var(--teal-500),var(--teal-700)); border-radius:99px; transition:width .4s}
+  .group-frac{font-size:12.5px; color:var(--muted); font-weight:700; min-width:42px; text-align:right}
+  .chev{transition:.2s; color:var(--muted)}
+  .group.collapsed .chev{transform:rotate(-90deg)}
+  .group.collapsed .items{display:none}
+  .items{padding:4px 8px 10px; border-top:1px solid var(--line)}
+
+  /* ===== ITEM ===== */
+  .item{display:flex; gap:13px; align-items:flex-start; padding:11px 12px; border-radius:11px; transition:.14s}
+  .item:hover{background:var(--teal-50)}
+  .item.done{opacity:.62}
+  .item.done .item-text{text-decoration:line-through; text-decoration-color:var(--muted)}
+  .cb{
+    appearance:none; -webkit-appearance:none; width:21px; height:21px; border-radius:7px;
+    border:2px solid #c5d6d2; background:var(--card); cursor:pointer; flex-shrink:0; margin-top:2px; position:relative; transition:.15s;
+  }
+  .cb:hover{border-color:var(--teal-500)}
+  .cb:checked{background:var(--teal-600); border-color:var(--teal-600)}
+  .cb:checked::after{content:"✓"; position:absolute; inset:0; display:grid; place-items:center; color:#fff; font-size:13px; font-weight:800}
+  .cb:focus-visible{outline:2px solid var(--teal-500); outline-offset:2px}
+  .item-body{flex:1}
+  .item-text{font-size:14.5px; color:var(--ink)}
+  .lvl{
+    display:inline-block; font-size:11px; font-weight:800; padding:1px 8px; border-radius:6px;
+    margin-right:8px; vertical-align:middle; letter-spacing:.02em;
+  }
+  .lvl-red{background:var(--red-bg); color:var(--red)}
+  .lvl-amber{background:var(--amber-bg); color:#b5710a}
+  .lvl-yellow{background:var(--yellow-bg); color:#8a7000}
+  .item-note{display:block; font-size:12.5px; color:var(--muted); margin-top:3px}
+  .item-note code{background:var(--teal-50); color:var(--teal-700); padding:1px 6px; border-radius:5px; font-size:12px}
+  .hidden{display:none !important}
+
+  .empty{text-align:center; padding:60px 20px; color:var(--muted)}
+  .empty svg{width:52px;height:52px;opacity:.4;margin-bottom:12px}
+
+  /* toast */
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--teal-900); color:#fff; padding:12px 22px; border-radius:12px; font-weight:600; font-size:14px;
+    box-shadow:0 12px 30px -8px rgba(15,61,58,.5); opacity:0; pointer-events:none; transition:.28s; z-index:50;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+  .df-badge{
+    position:fixed; bottom:16px; right:18px; z-index:40;
+    display:inline-flex; align-items:center; gap:6px; padding:7px 13px; border-radius:999px;
+    background:rgba(255,255,255,.72); backdrop-filter:blur(8px); border:1px solid var(--line);
+    color:var(--teal-700); text-decoration:none; font-size:12.5px; font-weight:700; box-shadow:var(--shadow); transition:.18s;
+  }
+  .df-badge:hover{transform:translateY(-2px); color:var(--teal-900)}
+
+  /* mobile */
+  .menu-btn{display:none}
+  /* backdrop phải display:none mặc định — nếu không nó chiếm cột 1fr của grid và đẩy .main xuống dưới */
+  .backdrop{display:none; position:fixed; inset:0; background:rgba(15,36,32,.4); z-index:55}
+  .backdrop.show{display:block}
+  @media(max-width:860px){
+    .app{grid-template-columns:1fr}
+    .sidebar{position:fixed; z-index:60; width:264px; left:0; top:0; transform:translateX(-105%); transition:.25s; box-shadow:var(--shadow)}
+    .sidebar.open{transform:none}
+    .menu-btn{display:inline-grid; place-items:center; width:42px; height:42px; border-radius:11px; border:1px solid var(--line); background:var(--card); cursor:pointer}
+    .group-bar{width:70px}
+    .progress-card{padding:12px 16px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      </span>
+      <span class="brand-name">Review<b>Radar</b></span>
+    </div>
+
+    <span class="nav-label">Bảng điều khiển</span>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>Tổng quan</a>
+    <button class="nav-item active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Đánh giá</button>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>Kết nối</a>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>Gói &amp; hạn mức</a>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>Cài đặt</a>
+
+    <div class="sidebar-foot">Bảng kiểm tra rà lỗi · v2.0<br/>Đồng bộ CHECKLIST-AUDIT.md · Tiến độ lưu tại trình duyệt.</div>
+  </aside>
+  <div class="backdrop" id="backdrop"></div>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;gap:14px;align-items:flex-start">
+        <button class="menu-btn" id="menuBtn" aria-label="Mở menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#132420" stroke-width="2" stroke-linecap="round"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+        </button>
+        <div>
+          <h1 class="page-title">Bảng kiểm tra rà lỗi</h1>
+          <p class="page-sub">Rà soát chất lượng ReviewRadar theo từng nhóm (đồng bộ với <b>CHECKLIST-AUDIT.md</b>). Tick để đánh dấu <b>đạt</b> — tiến độ tự lưu vào trình duyệt. Lọc theo mức độ để ưu tiên xử lý blocker trước.</p>
+        </div>
+      </div>
+      <div class="progress-card">
+        <div class="ring">
+          <svg width="58" height="58"><circle cx="29" cy="29" r="24" stroke="#e2ece9" stroke-width="6" fill="none"/><circle id="ringFg" cx="29" cy="29" r="24" stroke="#128278" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="150.8" stroke-dashoffset="150.8"/></svg>
+          <span class="ring-num" id="ringNum">0%</span>
+        </div>
+        <div class="progress-meta">
+          <small>Tiến độ chung</small>
+          <strong id="progText">0 / 0 mục đạt</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button class="chip on" data-filter="all">Tất cả <span class="cnt" id="cAll">0</span></button>
+      <button class="chip" data-filter="red"><span class="dot dot-red"></span>🔴 Chặn merge <span class="cnt" id="cRed">0</span></button>
+      <button class="chip" data-filter="amber"><span class="dot dot-amber"></span>🟠 Nên sửa <span class="cnt" id="cAmber">0</span></button>
+      <button class="chip" data-filter="yellow"><span class="dot dot-yellow"></span>🟡 Tốt nếu có <span class="cnt" id="cYellow">0</span></button>
+      <input class="search" id="search" type="search" placeholder="Tìm trong checklist…" aria-label="Tìm kiếm" />
+      <div class="spacer"></div>
+      <button class="btn-ghost" id="resetBtn">↺ Đặt lại</button>
+    </div>
+
+    <div class="toolbar toolbar-role">
+      <span class="role-label">Vai trò:</span>
+      <button class="chip chip-role on" data-role="all">👥 Tất cả <span class="cnt" id="cRoleAll">0</span></button>
+      <button class="chip chip-role" data-role="be">🔧 Backend <span class="cnt" id="cRoleBe">0</span></button>
+      <button class="chip chip-role" data-role="fe">🎨 Frontend <span class="cnt" id="cRoleFe">0</span></button>
+      <button class="chip chip-role" data-role="both">🤝 Chung <span class="cnt" id="cRoleBoth">0</span></button>
+    </div>
+
+    <div id="list"></div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+<a class="df-badge" href="https://deerflow.tech" target="_blank" rel="noopener">✦ Created by Deerflow</a>
+<script>
+// ===== REVIEW OUTPUT (điền khi clone file này ra review_output/) =====
+// File này là TEMPLATE. Quy trình review: copy sang review_output/REVIEW-<scope>-<YYYY-MM-DD>.html
+// rồi điền 2 biến dưới đây trong bản copy (KHÔNG sửa template gốc):
+// - REVIEW_META: { date:"2026-07-11", scope:"backend"|"frontend"|"full", note:"review PR #12" }
+// - REVIEW_STATE: các mục ĐẠT, id = "<chỉ số group>-<chỉ số item>" theo thứ tự trong DATA (đều tính từ 0).
+//   Vd: { "0-0": true, "0-2": true } = group đầu tiên, item 1 và 3 đạt.
+// Tick nhúng ở đây hiển thị ngay khi mở file; tick tay thêm trên trình duyệt chỉ lưu localStorage (không ghi ngược vào file).
+const REVIEW_META = {
+  date: "2026-07-16",
+  scope: "backend",
+  note: "Re-review commit 2c448e4 (local main, chưa push, 105192f..2c448e4) — backend-agent fix 3 finding mục 1.6/1.7. " +
+        "Phạm vi diff: facebook.provider.ts (+fetchWithTimeout/FETCH_TIMEOUT_MS + since incremental), google.provider.spec.ts (mới), " +
+        "facebook.provider.spec.ts (+6 test), review-provider.interface.ts (+lastSyncAt), sync.service.ts (truyền lastSyncAt). " +
+        "TỰ CHẠY ĐỘC LẬP: npm test 154/154 pass (13 suite, +12 test so với 142/12) · nest build OK · openapi:gen 0 diff (không đổi API shape → CONTRACT-API.md không cần cập nhật). " +
+        "KẾT QUẢ XÁC MINH TỪNG MỤC: " +
+        "(5-3 ĐÓNG — fetch timeout + rate-limit) fetchWithTimeout dùng AbortController, clearTimeout trong finally (không leak timer), AbortError → Error THƯỜNG chứa 'timeout'+'10000' (facebook.provider.ts:88-113); " +
+        "áp cho cả fetchRecentReviews (dòng 167) và postReply (dòng 217); isAuthError(facebook.provider.ts:267-277) KHÔNG match 429/code 4/17/32/613 → rate-limit là Error thường (SyncService đếm fail, không giết kênh); postReply timeout → mode 'copy_fallback' hợp lý. " +
+        "(5-4 ĐÓNG — test google provider) google.provider.spec.ts test thật mapStarRating (ONE..FIVE→1..5, input lạ→null, phân biệt hoa/thường), CHỐT stub fetchRecentReviews/postReply PHẢI ném /chưa implement/ (không trả [] âm thầm), supportsAutoReply=true, channel='google'. GoogleProvider vẫn là stub chủ đích. " +
+        "(6-1 ĐÓNG — sync incremental) ConnectionContext.lastSyncAt (review-provider.interface.ts:63-70) là field NỘI BỘ, không lộ ra API (openapi 0 diff); facebook.provider.ts:153-156 kèm &since=<unix giây> KHI có lastSyncAt, lần đầu null → không kèm since (giữ hành vi cũ); dùng lastSyncAt (mốc sync trước) chứ không phải max(reviewedAt); " +
+        "sync.service.ts:58-60 findMany KHÔNG select → nạp đủ cột lastSyncAt/syncFailCount → syncOne (dòng 163) truyền xuống; syncOne success cập nhật lastSyncAt=new Date() (dòng 214). Upsert vẫn idempotent (@@unique[channel,externalId]) → re-sync không tạo trùng. " +
+        "REGRESSION: phân loại lỗi cũ NGUYÊN VẸN — isAuthError vẫn true cho 401/403 + code 190/102/10/200-299 → ProviderAuthError (test cũ code=190→auth, code=1→thường vẫn pass); sync.service dùng lastSyncAt qua optional field, gọi tay không bắt buộc. " +
+        "5-2 và 6-2 VẪN KHÔNG TICK (bị chặn NGOÀI code, không phải phạm vi commit này): 5-2 GoogleProvider còn là stub chờ Google DUYỆT Business Profile API + GBP verified 60+ ngày; " +
+        "6-2 token OAuth chưa auto-refresh (FB dùng long-lived token, Google provider còn stub nên không có nhánh refresh) — nửa 'đánh dấu cần kết nối lại + cảnh báo' đã có từ 1ecf7f2. " +
+        "🟡 GHI CHÚ (không chặn, kế thừa tick): sync incremental đặt `since` = lastSyncAt ghi lúc sync THÀNH CÔNG (sau fetch) → có cửa sổ hẹp (thời gian upsert) mà comment tạo trong đó có thể bị bỏ khi lần sau since>created_time; " +
+        "trước commit này không có `since` nên lần sau re-fetch 20 comment mới nhất là lưới an toàn — nay lưới đó hẹp lại. Rủi ro nhỏ, MVP chấp nhận; cân nhắc dùng mốc BẮT ĐẦU fetch làm since nếu muốn triệt để. " +
+        "CÒN MỞ (ngoài scope, kế thừa 07-15): 🟠 aiQuotaUsed không reset theo tháng · replyRate dashboard >100% · tsconfig chưa strict · không ESLint/Prettier · log chưa JSON/requestId · disconnect chưa revoke phía provider. " +
+        "Kết luận (vòng trước): PASS — 3 finding 5-3/5-4/6-1 ĐÓNG, không phát sinh 🔴/🟠 mới. " +
+        "──────── RE-REVIEW commit 2c01dcf (chồng trên 2c448e4) — ĐÓNG NỐT 5-2 + 6-2. Diff: google.provider.ts (het stub), http.util.ts (mới, fetchWithTimeout+FETCH_TIMEOUT_MS dùng chung), review-provider.interface.ts (+RefreshedToken+refreshAccessToken), facebook.provider.ts (re-export FETCH_TIMEOUT_MS + refreshAccessToken→null), sync.service.ts (giải mã refreshToken + nhánh refresh), google/sync spec (+test refresh). " +
+        "TỰ CHẠY ĐỘC LẬP: npm test 173/173 pass (13 suite) · nest build OK · openapi:gen 0 diff (types nội bộ, API shape không đổi → CONTRACT-API.md không cần cập nhật). " +
+        "(5-2 ĐÓNG — GoogleProvider hết stub) fetchRecentReviews GET {host}/v4/{externalId}/reviews (google.provider.ts:50-90): pageSize kẹp [1,50]+cắt limit (dòng 55,78), rỗng→[] (dòng 74), map reviewId/starRating(mapStarRating: enum lạ→null, undefined→null)/reviewer.displayName??null/comment(guard typeof string)/createTime→Date; 401/403→ProviderAuthError, 429/5xx→Error thường (dòng 67-70). postReply PUT .../reply {comment} (dòng 92-131): 2xx→posted, 401/403→ProviderAuthError, khác→copy_fallback ok:true. externalReviewId qua encodeURIComponent; externalId ghép thẳng (đúng vì chứa slash resource name). " +
+        "(6-2 ĐÓNG — auto-refresh token OAuth) sync.service.ts:180-215: GIẢI MÃ refreshToken (decryptToken — SỬA bug cũ truyền nguyên bản mã hoá, xác nhận qua diff dòng cũ `refreshToken: conn.refreshToken`); shouldRefresh chỉ chạy khi CÓ refreshToken+tokenExpiry+còn ≤60s (TOKEN_REFRESH_SKEW_MS); token mới encrypt trước khi update (dòng 203 encryptToken; test spec:450 decrypt lại = NEW_TOKEN → KHÔNG lưu plaintext); dùng token mới fetch ngay (dòng 197,220); ProviderAuthError từ refresh nổi lên syncAll→handleSyncError→status='error', worker KHÔNG crash, KHÔNG fetch bằng token hỏng (throw trước fetch; test spec:454); null (FB)→giữ token cũ, không update; refreshToken chỉ ghi lại khi platform cấp token khác (dòng 205-208). GoogleProvider.refreshAccessToken (google.provider.ts:138-196): thiếu refreshToken→ProviderAuthError, invalid_grant/401→ProviderAuthError, 5xx/timeout→Error thường; log lỗi chỉ chứa error body (không lộ access_token). " +
+        "http.util.ts: clearTimeout trong finally (không leak); facebook re-export FETCH_TIMEOUT_MS giữ import cũ, spec FB cũ vẫn pass. REGRESSION: FB timeout/phân loại 190/102/10/200-299/rate-limit + incremental since + syncFailCount NGUYÊN VẸN (173/173 gồm test cũ). " +
+        "🟡 GHI CHÚ (không chặn): Google externalId chỉ @IsString() ở ConnectChannelDto (connect.dto.ts:32), ghép RAW vào URL GBP. Host cố định mybusiness.googleapis.com nên KHÔNG SSRF chéo host; rủi ro giới hạn trong path/query GBP với chính token của org → tác động thấp. Nên validate format `^accounts/\\d+/locations/\\d+$` lúc connect (defense-in-depth). Minor: createTime lạ → Invalid Date (giống hành vi FB sẵn có), rất thấp. " +
+        "Kết luận: PASS — 5-2 và 6-2 ĐÓNG, không phát sinh 🔴/🟠 mới (chỉ 1 🟡 hardening)."
+};
+const REVIEW_STATE = {
+  // ── Kế thừa REVIEW-backend-2026-07-15, cộng 3 mục fix (5-3, 5-4, 6-1) đã verify pass ở re-review này.
+  // ── 1.1 Kiến trúc & Module (0)
+  "0-0": true, "0-1": true, "0-2": true, "0-3": true, "0-4": true,
+  // ── 1.2 Validation & DTO (1)
+  "1-0": true, "1-1": true, "1-2": true, "1-3": true, "1-4": true,
+  // ── 1.3 Xử lý lỗi (2)
+  "2-0": true, "2-1": true, "2-2": true, "2-3": true, "2-4": true,
+  // ── 1.4 Auth & Guard (3)
+  "3-0": true, "3-1": true, "3-2": true, "3-3": true, "3-4": true,
+  // ── 1.5 CORS/Header/Config (4)
+  "4-0": true, "4-1": true, "4-2": true, "4-3": true, "4-4": true,
+  // ── 1.6 AI & Providers (5) — 5-3 (timeout+rate-limit), 5-4 (test google provider) đã tick ở re-review 2c448e4.
+  //    5-2 NAY TICK (re-review 2c01dcf): GoogleProvider hết stub — fetchRecentReviews/postReply gọi GBP v4 thật,
+  //    map + null-safety đúng, phân loại 401/403 vs 429/5xx đúng, tôn trọng limit; test google.provider.spec 173/173 pass.
+  "5-0": true, "5-1": true, "5-2": true, "5-3": true, "5-4": true,
+  // ── 1.7 Sync Worker (6) — 6-1 (incremental) đã tick ở re-review 2c448e4.
+  //    6-2 NAY TICK (re-review 2c01dcf): auto-refresh token OAuth — giải mã refreshToken (sửa bug), refresh trước fetch khi
+  //    hết hạn, persist token ĐÃ MÃ HOÁ, dùng token mới fetch, ProviderAuthError→status='error' worker không crash, FB→null.
+  "6-0": true, "6-1": true, "6-2": true, "6-3": true,
+  // ── 3.1 JWT (12)
+  "12-0": true, "12-1": true, "12-2": true, "12-3": true,
+  // ── 3.2 OAuth & token kênh (13) — 13-4 vẫn KHÔNG tick (disconnect chưa revoke phía provider)
+  "13-0": true, "13-1": true, "13-2": true, "13-3": true,
+  // ── 3.3 Truy cập & Input (14)
+  "14-0": true, "14-1": true, "14-2": true, "14-3": true,
+  // ── 3.4 Dữ liệu & Bí mật (15)
+  "15-0": true, "15-1": true, "15-2": true, "15-3": true, "15-4": true,
+  // ── 4.1 Performance backend (16) — 16-2 vẫn KHÔNG tick (connection.findMany kéo cột token @db.Text)
+  "16-0": true, "16-1": true, "16-3": true, "16-4": true,
+  // ── 5. Database & Prisma (18) — 18-3, 18-7 vẫn KHÔNG tick
+  "18-0": true, "18-1": true, "18-2": true, "18-4": true, "18-5": true, "18-6": true,
+  // ── 6. Convention (19) — 19-0/19-1/19-4 vẫn KHÔNG tick
+  "19-2": true, "19-3": true, "19-5": true,
+  // ── 7. API Contract (20) — openapi:gen 0 diff, ConnectionContext.lastSyncAt là field nội bộ không lộ API
+  "20-0": true, "20-1": true, "20-2": true, "20-3": true,
+  // ── 8. Testing (21) — 154 test/13 suite (thêm google.provider.spec + 6 test facebook timeout/rate-limit/incremental);
+  //    21-5 (chưa e2e), 21-7 (chưa ngưỡng coverage) KHÔNG tick; 21-6 thuộc FE
+  "21-0": true, "21-1": true, "21-2": true, "21-3": true, "21-4": true,
+  // ── 9. CI/CD (22)
+  "22-0": true, "22-1": true,
+  // ── 10. Logging (23) — 23-0 vẫn KHÔNG tick (chưa JSON/requestId)
+  "23-1": true, "23-2": true, "23-3": true,
+  // ── 11.1 Deploy & Env (24) — 24-1 không kiểm chứng được domain prod từ repo
+  "24-0": true, "24-2": true,
+};
+
+// r=🔴 chặn merge · a=🟠 nên sửa · y=🟡 tốt nếu có
+// Nội dung đồng bộ 1:1 với CHECKLIST-AUDIT.md (+ backend/, frontend/, other/) — sửa ở đó trước rồi cập nhật lại đây.
+const DATA = [
+  // ===== 1. BACKEND — NestJS =====
+  { icon:"🧩", role:"be", title:"1.1 Backend — Kiến trúc & Module", items:[
+    ["a","Mỗi module đủ 3 phần (*.module.ts, *.service.ts, *.controller.ts), không lẫn logic giữa các layer","backend/src/*/"],
+    ["a","Business logic nằm ở service — controller 'mỏng': nhận request → gọi service → trả về"],
+    ["a","Không import vòng (circular dependency) giữa các module — Nest báo warning khi bootstrap"],
+    ["y","PrismaModule @Global() hoặc export đúng cách, không khởi tạo PrismaClient nhiều lần","prisma/prisma.module.ts"],
+    ["a","PrismaService có onModuleInit() gọi $connect() và enableShutdownHooks() để đóng kết nối gọn khi tắt app"],
+  ]},
+  { icon:"🧾", role:"be", title:"1.2 Backend — Validation & DTO", items:[
+    ["r","Bật ValidationPipe global với whitelist:true, forbidNonWhitelisted:true, transform:true — thiếu là client gửi field lạ vẫn lọt","main.ts"],
+    ["r","Mọi DTO nhận input (body, query, param) đều có decorator class-validator (@IsString, @IsEmail, @IsEnum, @Min…)","*/dto/"],
+    ["a","Enum (trạng thái reply, loại kênh Google/Facebook) validate bằng @IsEnum, không để string tự do"],
+    ["a","Field phân trang (page, limit) có @Min/@Max để chặn limit=1000000"],
+    ["y","Dùng @Transform/ParseIntPipe cho query param số (query luôn về dạng string)"],
+  ]},
+  { icon:"🚨", role:"be", title:"1.3 Backend — Xử lý lỗi", items:[
+    ["r","Có Exception Filter global trả lỗi format thống nhất { statusCode, message, error, timestamp, path } — khớp CONTRACT-API.md"],
+    ["a","Không 'nuốt' lỗi (catch {} rỗng); lỗi provider (Google/Facebook API) được bắt và map sang mã lỗi rõ ràng","providers/, sync/"],
+    ["r","Không rò rỉ chi tiết nội bộ ra response (stack trace, câu lệnh SQL, token) khi ở production"],
+    ["a","Ném HttpException đúng mã: 400 validate · 401 chưa đăng nhập · 403 không phải owner · 404 không thấy · 409 trùng · 429 quá hạn mức"],
+    ["y","Có wrapper retry cho gọi API bên ngoài (Google/Facebook) khi lỗi mạng tạm thời","sync/"],
+  ]},
+  { icon:"🛡️", role:"be", title:"1.4 Backend — Auth & Guard", items:[
+    ["r","Route riêng tư đều có @UseGuards(JwtAuthGuard)","auth/jwt-auth.guard.ts"],
+    ["r","Route thao tác chủ tài khoản (đăng reply, quản lý kênh, billing) có OwnerGuard","auth/owner.guard.ts"],
+    ["r","OwnerGuard so resource.userId === req.user.id (không chỉ check role) — chống truy cập chéo dữ liệu (IDOR)"],
+    ["a","jwt.strategy.ts verify đúng secret, issuer/audience (nếu có), có xử lý token hết hạn"],
+    ["a","@CurrentUser() lấy user từ request đã qua guard, không tin userId gửi từ client","common/current-user.decorator.ts"],
+  ]},
+  { icon:"🌐", role:"be", title:"1.5 Backend — CORS, Header, Cấu hình", items:[
+    ["r","CORS whitelist đúng domain frontend (không origin:'*' khi dùng cookie/credentials)","main.ts"],
+    ["a","Bật helmet cho security headers"],
+    ["a","Global prefix (/api) hoặc versioning (/v1) khớp với client","main.ts + frontend/src/lib/api/"],
+    ["r","Đọc config qua ConfigModule/env, không hardcode secret/URL trong code",".env.example"],
+    ["a","Validate biến môi trường lúc khởi động (thiếu JWT_SECRET, DATABASE_URL… thì fail sớm, không chạy nửa vời)"],
+  ]},
+  { icon:"🤖", role:"be", title:"1.6 Backend — AI Reply & Providers", items:[
+    ["a","Prompt gửi AI không nhét dữ liệu nhạy cảm không cần thiết (email khách, token)","ai/prompts/, ai/ai.service.ts"],
+    ["r","Nội dung AI sinh ra ở trạng thái nháp/chờ duyệt, KHÔNG tự đăng — khớp cam kết trong FAQ.md (owner duyệt trước)"],
+    ["a","review-provider.interface.ts là abstraction chung; Google/Facebook provider implement đầy đủ, không rẽ nhánh if (google) rải rác"],
+    ["a","Có xử lý timeout + giới hạn số lần gọi khi provider trả lỗi rate-limit (Google/Facebook đều có quota)"],
+    ["y","facebook.provider.spec.ts đã có; kiểm tra google.provider cũng có test tương ứng"],
+  ]},
+  { icon:"🔄", role:"be", title:"1.7 Backend — Sync Worker", items:[
+    ["a","Worker đồng bộ review idempotent — chạy lại không tạo bản ghi trùng (dùng upsert theo external review id)","sync/sync.worker.ts"],
+    ["a","Có cơ chế phân trang/incremental (chỉ lấy review mới từ lần sync cuối), không quét lại toàn bộ mỗi lần"],
+    ["a","Token OAuth hết hạn được tự refresh; nếu refresh fail thì đánh dấu kênh 'cần kết nối lại', không crash worker"],
+    ["y","Có log/metric số review đã sync mỗi lần chạy để dễ giám sát"],
+  ]},
+
+  // ===== 2. FRONTEND — Next.js (App Router) =====
+  { icon:"🏗️", role:"fe", title:"2.1 Frontend — Kiến trúc App Router", items:[
+    ["a","Phân biệt rõ Server Component vs Client Component; chỉ thêm 'use client' khi thật cần (hook/state/event)","src/app/"],
+    ["r","Không để 'use client' ở layout.tsx gốc nếu không cần — kéo cả cây thành client, mất lợi ích SSR"],
+    ["a","Route group (auth) / (dashboard) có layout.tsx riêng đúng mục đích","src/app/(auth), src/app/(dashboard)"],
+    ["a","Trang cần bảo vệ có kiểm tra đăng nhập (redirect nếu chưa auth), không render lộ dữ liệu rồi mới đá ra"],
+    ["y","Có loading.tsx / error.tsx cho các route chính để UX mượt khi tải/lỗi"],
+  ]},
+  { icon:"📡", role:"fe", title:"2.2 Frontend — Gọi API & State", items:[
+    ["r","Base URL API đọc từ env (NEXT_PUBLIC_API_URL), không hardcode localhost","src/lib/api/, .env.local.example"],
+    ["a","API client tập trung một chỗ (interceptor gắn token, xử lý 401 → logout/refresh) thay vì fetch rải rác","src/lib/api/"],
+    ["a","React Query cấu hình staleTime, retry hợp lý; không refetch vô tội vạ","query-provider.tsx"],
+    ["a","Query key đặt nhất quán và invalidate đúng sau mutation (duyệt/đăng reply → refresh danh sách review)"],
+    ["y","Có xử lý optimistic update hoặc loading state cho hành động đăng reply"],
+  ]},
+  { icon:"🔑", role:"fe", title:"2.3 Frontend — Auth phía client", items:[
+    ["r","Token lưu an toàn: ưu tiên httpOnly cookie; nếu buộc dùng localStorage phải ý thức rủi ro XSS","src/lib/auth.ts, src/hooks/use-auth.ts"],
+    ["a","Không log token ra console; không nhét token vào URL"],
+    ["a","Xử lý hết hạn token: bắt 401 toàn cục → điều hướng về đăng nhập, xoá state cũ"],
+    ["y","Callback OAuth xử lý cả nhánh lỗi (user từ chối cấp quyền), không chỉ nhánh thành công","src/app/auth/"],
+  ]},
+  { icon:"🖼️", role:"fe", title:"2.4 Frontend — UI / UX / Accessibility", items:[
+    ["a","Có xử lý 3 trạng thái: loading / empty / error cho danh sách review, kênh, dashboard"],
+    ["a","Nút thao tác nguy hiểm (ngắt kết nối kênh, huỷ gói) có xác nhận trước"],
+    ["y","Ảnh dùng next/image; icon/nút có aria-label; form input có &lt;label&gt; liên kết"],
+    ["y","Responsive tốt trên mobile (sidebar: Tổng quan / Đánh giá / Kết nối / Gói & hạn mức / Cài đặt)"],
+    ["y","Không có warning key khi render list; không mutate state trực tiếp"],
+  ]},
+  { icon:"🧬", role:"fe", title:"2.5 Frontend — Type & Contract khớp Backend", items:[
+    ["r","Kiểu dữ liệu ở src/types/index.ts khớp response backend (theo CONTRACT-API.md) — lệch type là nguồn bug số 1"],
+    ["a","Không dùng any cho response API; enum/union khớp backend"],
+    ["a","CI type-drift-check.yml chạy được và không bị bỏ qua",".github/workflows/"],
+  ]},
+
+  // ===== 3. SECURITY =====
+  { icon:"🎫", role:"be", title:"3.1 Security — JWT", items:[
+    ["r","JWT_SECRET đủ mạnh (≥ 32 ký tự ngẫu nhiên), lấy từ env, khác nhau giữa dev/prod",".env.example"],
+    ["r","Access token có expiresIn ngắn (vd 15m–1h); có refresh token nếu cần phiên dài"],
+    ["a","Không nhét dữ liệu nhạy cảm (mật khẩu hash, token OAuth) vào payload JWT"],
+    ["a","Verify chữ ký + hạn dùng ở mỗi request qua jwt.strategy.ts, không tự parse thủ công"],
+  ]},
+  { icon:"🔐", role:"be", title:"3.2 Security — OAuth & Token của kênh", items:[
+    ["r","Access/refresh token của kênh phải được MÃ HOÁ khi lưu DB — có sẵn crypto.util.ts, kiểm tra connections.service thực sự dùng nó","common/crypto.util.ts"],
+    ["r","Khoá mã hoá (ENCRYPTION_KEY) lấy từ env, không commit vào repo, không log"],
+    ["a","state trong luồng OAuth được kiểm tra chống CSRF; redirect_uri nằm trong whitelist","auth/google.strategy.ts, connections/"],
+    ["a","Scope OAuth xin tối thiểu đủ dùng (đọc/trả lời review), không xin dư quyền"],
+    ["a","Khi user ngắt kết nối kênh → revoke token phía provider và xoá token khỏi DB"],
+  ]},
+  { icon:"🚧", role:"be", title:"3.3 Security — Kiểm soát truy cập & Input", items:[
+    ["r","Chống IDOR: mọi truy vấn dữ liệu (review, reply, connection, billing) đều lọc theo userId của người đăng nhập, không tin id trong URL"],
+    ["r","Chống SQL/NoSQL injection: dùng Prisma query builder / tham số hoá, KHÔNG nối chuỗi vào $queryRawUnsafe"],
+    ["a","Rate limit endpoint nhạy cảm (login, gọi AI, đăng reply) — chống brute-force & lạm dụng — vd @nestjs/throttler"],
+    ["a","Chống mass-assignment: chỉ nhận field trong DTO (đã có whitelist:true), không create({ data: req.body }) thẳng"],
+  ]},
+  { icon:"🗝️", role:"both", title:"3.4 Security — Dữ liệu & Bí mật", items:[
+    ["r","Không có secret/token/API key nào bị commit vào git — quét .env, *.env, key trong code"],
+    ["a",".env.example / .env.local.example chỉ chứa placeholder, không phải giá trị thật"],
+    ["a","Mật khẩu (nếu có đăng nhập bằng email) hash bằng bcrypt/argon2, không lưu plaintext"],
+    ["y","Response không trả field nhạy cảm (passwordHash, token mã hoá) — chọn field rõ ràng, không select *"],
+    ["a","Endpoint /health không lộ thông tin nhạy cảm (version chi tiết, biến env)","health/health.controller.ts"],
+  ]},
+
+  // ===== 4. PERFORMANCE =====
+  { icon:"⚡", role:"be", title:"4.1 Performance — Backend & Query", items:[
+    ["r","Chống N+1 query: dùng include/select của Prisma thay vì query trong vòng lặp (vd list review kèm reply)","reviews/, dashboard/"],
+    ["r","Danh sách luôn phân trang (cursor/offset), không findMany() trả toàn bộ bảng review"],
+    ["a","Chỉ select field cần dùng, không lấy dư cột nặng"],
+    ["a","Endpoint dashboard (thống kê) có cache ngắn hoặc query tối ưu, không tính lại nặng mỗi request","dashboard/"],
+    ["y","Sync worker chạy nền (không chặn request); có giới hạn batch size khi gọi provider"],
+  ]},
+  { icon:"🏎️", role:"fe", title:"4.2 Performance — Frontend", items:[
+    ["a","React Query staleTime hợp lý để tránh refetch thừa; dùng keepPreviousData khi phân trang"],
+    ["a","Import nặng (chart, editor) dùng dynamic() / lazy load"],
+    ["y","next/image cho ảnh; tránh re-render lớn do context đặt sai chỗ"],
+    ["y","Bundle không kéo lib server-only vào client; kiểm tra kích thước bundle route dashboard"],
+  ]},
+
+  // ===== 5. DATABASE & PRISMA =====
+  { icon:"🗄️", role:"be", title:"5. Database & Prisma", items:[
+    ["r","Migration được commit và đồng bộ với schema.prisma; không sửa DB tay ngoài migration","prisma/migrations/"],
+    ["r","Có index cho cột hay lọc/sort: userId, connectionId, externalReviewId, createdAt, trạng thái review"],
+    ["r","Ràng buộc unique cho externalReviewId + connectionId để upsert idempotent (chống review trùng khi sync)"],
+    ["a","Quan hệ khai báo onDelete rõ ràng (xoá connection → xử lý review/reply liên quan hợp lý)"],
+    ["a","Cột lưu token dùng kiểu phù hợp và đã mã hoá (liên kết mục 3.2)"],
+    ["a","Dùng $transaction khi nhiều thao tác phải nguyên tử (vd tạo reply + cập nhật trạng thái review)"],
+    ["y","Enum trong DB khớp enum trong DTO backend và type frontend (tránh drift)"],
+    ["y","Chiến lược migration khi deploy: prisma migrate deploy ở CI/CD, không db push trên production"],
+  ]},
+
+  // ===== 6. CONVENTION =====
+  { icon:"📏", role:"both", title:"6. Convention (Quy ước code)", items:[
+    ["a","ESLint + Prettier bật ở cả 2 repo, CI fail nếu vi phạm; không commit code chưa format"],
+    ["a","tsconfig bật strict:true; không tắt rule để 'cho qua' — tránh any ngầm"],
+    ["a","Đặt tên nhất quán: file kebab-case, class PascalCase, biến/hàm camelCase, hằng UPPER_SNAKE"],
+    ["y","Cấu trúc module NestJS theo domain (auth, reviews, connections…) — đã đúng, giữ quy ước khi thêm mới"],
+    ["y","Không còn console.log debug, code chết, import thừa, comment TODO bỏ ngỏ không ticket"],
+    ["y","Commit theo Conventional Commits (feat:, fix:, chore:) để đồng bộ với MERGE-GUIDE.md"],
+  ]},
+
+  // ===== 7. API CONTRACT & TYPE-DRIFT =====
+  { icon:"🔗", role:"both", title:"7. API Contract & Type-drift", items:[
+    ["r","Response backend khớp 100% với CONTRACT-API.md (tên field, kiểu, nullable, format lỗi)"],
+    ["r","openapi.ts sinh spec đầy đủ; type frontend đối chiếu được với spec (theo SHARED-TYPES-STRATEGY.md)"],
+    ["a","Đổi contract phải cập nhật đồng thời cả 2 repo + tài liệu; PR có nhắc mục này (dùng PR template)"],
+    ["a","CI type-drift-check là bắt buộc pass trước merge, không set continue-on-error"],
+    ["y","Version hoá API khi có breaking change; ghi rõ trong changelog"],
+  ]},
+
+  // ===== 8. TESTING =====
+  { icon:"🧪", role:"both", title:"8. Testing", items:[
+    ["r","Độ phủ test đang yếu (chỉ 1 spec) — bổ sung test OwnerGuard: đúng/sai chủ sở hữu → 403","**/*.spec.ts"],
+    ["r","Bổ sung test jwt.strategy: token hợp lệ / hết hạn / sai chữ ký"],
+    ["r","Bổ sung test crypto.util: mã hoá → giải mã ra đúng giá trị gốc"],
+    ["r","Bổ sung test sync.worker: idempotent — chạy 2 lần không tạo trùng"],
+    ["r","Bổ sung test ai.service: nội dung ra ở trạng thái nháp, không tự đăng"],
+    ["a","Có test cho luồng auth (login/refresh) và ít nhất 1 e2e cho endpoint review","test/e2e"],
+    ["a","Frontend: test component/hook trọng yếu (use-auth, api client xử lý 401)"],
+    ["y","Test chạy trong CI, có ngưỡng coverage tối thiểu (dù thấp) để không tụt tiếp"],
+  ]},
+
+  // ===== 9. CI/CD & DEVOPS =====
+  { icon:"⚙️", role:"both", title:"9. CI/CD & DevOps", items:[
+    ["a","CI mỗi repo chạy: install → lint → typecheck → test → build; PR đỏ thì chặn merge"],
+    ["a","type-drift-check.yml hoạt động đúng và không bị skip"],
+    ["a","Bí mật deploy nằm trong secret store (GitHub Secrets/hosting), không trong repo"],
+    ["a","Prisma: chạy migrate deploy tự động lúc deploy backend; không auto db push production"],
+    ["y","Build FE/BE thành công với biến env production mẫu trước khi release"],
+  ]},
+
+  // ===== 10. LOGGING & MONITORING =====
+  { icon:"📊", role:"be", title:"10. Logging & Monitoring", items:[
+    ["a","Log có cấu trúc (JSON), có requestId/userId, không log token/mật khẩu/PII"],
+    ["a","Lỗi provider/sync ghi log đủ để debug (kênh nào, review id nào), có mức độ warn/error"],
+    ["y","Có health check + cảnh báo khi sync worker fail liên tục hoặc token kênh hết hạn hàng loạt","alerts/"],
+    ["y","Theo dõi số lần gọi AI & chi phí (billing) để tránh vượt hạn mức gói"],
+  ]},
+
+  // ===== 11. DEPLOY & ENV / I18N & A11Y =====
+  { icon:"🌍", role:"both", title:"11.1 Deploy & Env", items:[
+    ["r","Có .env.example (BE) và .env.local.example (FE) liệt kê đủ biến bắt buộc"],
+    ["a","CORS/redirect_uri/OAuth callback cấu hình đúng domain production (khác dev)"],
+    ["a","Backend chạy sau reverse proxy có trust proxy đúng để lấy IP thật (dùng cho rate limit/log)"],
+  ]},
+  { icon:"🗣️", role:"fe", title:"11.2 i18n & a11y (nếu áp dụng)", items:[
+    ["y","Chuỗi UI tập trung, dễ dịch; hiện dùng tiếng Việt (sidebar: Tổng quan/Đánh giá/Kết nối/Gói & hạn mức/Cài đặt)"],
+    ["y","Định dạng ngày/giờ, số nhất quán theo locale"],
+    ["y","Tương phản màu đạt WCAG AA; thao tác được bằng bàn phím; focus state rõ ràng"],
+  ]},
+
+  // ===== 12. UI / GUI =====
+  { icon:"📐", role:"fe", title:"12.1 UI — Layout & Cấu trúc trang", items:[
+    ["a","Layout dashboard tách bằng route group ((dashboard)/layout.tsx) — sidebar + header render 1 lần, không lặp ở mỗi page","app/(dashboard)/layout.tsx"],
+    ["a","Vùng nội dung có max-width + padding nhất quán giữa các trang (không trang rộng trang hẹp)"],
+    ["y","Header/topbar cố định (sticky) khi cuộn dài; sidebar cuộn độc lập với nội dung"],
+    ["y","Khoảng cách (spacing scale) dùng token thống nhất (4/8/12/16px…), không hardcode lẻ tẻ"],
+  ]},
+  { icon:"🧭", role:"fe", title:"12.2 UI — Sidebar & Điều hướng", items:[
+    ["r","Mục đang active tô đúng trạng thái (nền teal nhạt + chữ đậm + dot bên phải) dựa trên usePathname(), không hardcode","components/Sidebar.tsx"],
+    ["a","Mỗi item sidebar là &lt;a&gt;/&lt;Link&gt; thật (điều hướng được, mở tab mới được), không phải &lt;div onClick&gt;"],
+    ["a","Icon có aria-hidden; item có nhãn text rõ ràng cho screen reader"],
+    ["a","Dot 'có thông báo' ở mục Kết nối phản ánh state thật (kênh lỗi/hết hạn token), không phải chấm tĩnh trang trí"],
+    ["y","Sidebar collapse được trên màn nhỏ (hamburger) hoặc ẩn hợp lý ở mobile"],
+    ["y","Trạng thái active giữ đúng khi refresh trang (không nhảy về Tổng quan)"],
+  ]},
+  { icon:"📱", role:"fe", title:"12.3 UI — Responsive", items:[
+    ["a","Kiểm tra 3 breakpoint: mobile ~375px, tablet ~768px, desktop ~1280px — không vỡ layout, không tràn ngang"],
+    ["a","Bảng danh sách review có xử lý mobile (scroll ngang hoặc chuyển card), không cắt mất cột"],
+    ["y","Font-size & touch target ≥ 44px trên mobile; nút không sát mép"],
+    ["y","Ảnh/avatar dùng next/image với sizes phù hợp, không tải ảnh to trên mobile"],
+  ]},
+  { icon:"⏳", role:"fe", title:"12.4 UI — Loading / Empty / Error", items:[
+    ["r","Mọi màn gọi API đều có 3 trạng thái: loading (skeleton/spinner) · empty (chưa có dữ liệu) · error (thông báo + nút thử lại)"],
+    ["a","Empty state có hướng dẫn hành động (vd: 'Chưa kết nối kênh nào → Kết nối ngay') thay vì màn trắng"],
+    ["a","Error state hiển thị message thân thiện, không lộ stack trace/response thô"],
+    ["a","Skeleton khớp bố cục thật (đúng số dòng/cột) để tránh layout shift khi data về"],
+    ["y","Nút đang submit có trạng thái disabled + loading, chặn double-click"],
+  ]},
+  { icon:"📝", role:"fe", title:"12.5 UI — Form & Nhập liệu", items:[
+    ["r","Lỗi validate hiển thị cạnh field (không chỉ toast), gắn aria-describedby với message lỗi"],
+    ["a","Field bắt buộc có dấu hiệu rõ; nhãn &lt;label htmlFor&gt; gắn đúng input"],
+    ["a","Thông báo lỗi từ backend (4xx/422) map về đúng field, không nuốt lỗi"],
+    ["y","Input có autoComplete, inputMode, type đúng (email/password/number)"],
+    ["y","Ngăn mất dữ liệu khi lỡ rời trang form đang nhập dở (confirm/beforeunload nếu cần)"],
+  ]},
+  { icon:"🔔", role:"fe", title:"12.6 UI — Feedback & Toast", items:[
+    ["a","Thao tác thành công/thất bại (kết nối kênh, tạo reply, đổi gói) đều có toast/thông báo rõ ràng"],
+    ["a","Toast tự đóng, không chồng vô hạn; lỗi nghiêm trọng thì giữ lại cho người dùng đọc"],
+    ["y","Hành động phá huỷ (xoá kênh, huỷ gói) có dialog xác nhận, không xoá ngay lập tức"],
+  ]},
+  { icon:"🎨", role:"fe", title:"12.7 UI — Nhất quán thị giác (Design System)", items:[
+    ["a","Màu chủ đạo teal/xanh ngọc định nghĩa 1 chỗ (CSS var/Tailwind theme), không rải hex khắp nơi","tailwind.config.ts / globals.css"],
+    ["a","Button/Input/Card/Badge dùng component tái sử dụng chung, không copy style mỗi trang"],
+    ["y","Bo góc, đổ bóng, weight chữ nhất quán toàn app (giống phong cách sidebar mềm mại trong thiết kế)"],
+    ["y","Trạng thái review (mới/đã trả lời/nháp AI) dùng badge màu quy ước thống nhất"],
+  ]},
+  { icon:"♿", role:"fe", title:"12.8 UI — Accessibility (a11y)", items:[
+    ["r","Điều hướng bằng bàn phím được toàn bộ (Tab/Enter/Esc), focus ring rõ ràng, không outline:none mà không thay thế"],
+    ["a","Tương phản màu đạt WCAG AA (chữ teal trên nền trắng, chữ xám nhạt phải đủ đậm)"],
+    ["a","Ảnh/icon chức năng có alt/aria-label; icon trang trí aria-hidden"],
+    ["a","Dialog/menu bẫy focus (focus trap) và trả focus về nút mở khi đóng"],
+    ["y","Có landmark (&lt;nav&gt;, &lt;main&gt;, &lt;header&gt;) để screen reader nhảy vùng nhanh"],
+  ]},
+];
+
+// Mỗi bản review có key localStorage riêng để các file clone không giẫm tiến độ của nhau
+const KEY = "reviewradar-checklist-v2" + (REVIEW_META.date ? "-" + (REVIEW_META.scope||"review") + "-" + REVIEW_META.date : "");
+const LVL = {
+  r:{cls:"lvl-red",   badge:"🔴 CHẶN"},
+  a:{cls:"lvl-amber", badge:"🟠 NÊN SỬA"},
+  y:{cls:"lvl-yellow",badge:"🟡 NÊN CÓ"},
+};
+const CIRC = 2 * Math.PI * 24; // 150.79
+const ROLE = {
+  be:  {label:"[BE]"},
+  fe:  {label:"[FE]"},
+  both:{label:"[Chung]"},
+};
+
+let state = load();
+let filter = "all";
+let query = "";
+let role = "all";
+
+// Tick nhúng trong file (REVIEW_STATE) là nền; tick tay trên trình duyệt (localStorage) đè lên trên
+function load(){ try{ return Object.assign({}, REVIEW_STATE, JSON.parse(localStorage.getItem(KEY)) || {}); }catch(e){ return Object.assign({}, REVIEW_STATE); } }
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+function idOf(g,i){ return g+"-"+i; }
+
+const listEl   = document.getElementById("list");
+const toastEl  = document.getElementById("toast");
+
+function build(){
+  listEl.innerHTML = "";
+  DATA.forEach((group, gi) => {
+    const g = document.createElement("section");
+    g.className = "group";
+    g.dataset.gi = gi;
+    g.dataset.role = group.role || "both";
+
+    const head = document.createElement("div");
+    head.className = "group-head";
+    head.innerHTML = `
+      <span class="group-icon">${group.icon}</span>
+      <span class="group-title">${group.title}</span>
+      <span class="role-badge ${g.dataset.role}">${ROLE[g.dataset.role].label}</span>
+      <span class="group-bar"><span data-bar></span></span>
+      <span class="group-frac" data-frac></span>
+      <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`;
+    head.addEventListener("click", () => g.classList.toggle("collapsed"));
+    g.appendChild(head);
+
+    const items = document.createElement("div");
+    items.className = "items";
+    group.items.forEach((it, ii) => {
+      const [lvl, text, note] = it;
+      const id = idOf(gi, ii);
+      const done = !!state[id];
+      const row = document.createElement("label");
+      row.className = "item" + (done ? " done" : "");
+      row.dataset.lvl = lvl;
+      row.dataset.text = (text + " " + (note||"")).toLowerCase();
+      row.innerHTML = `
+        <input type="checkbox" class="cb" ${done?"checked":""} aria-label="Đánh dấu đạt" />
+        <span class="item-body">
+          <span class="item-text"><span class="lvl ${LVL[lvl].cls}">${LVL[lvl].badge}</span>${text}</span>
+          ${note?`<span class="item-note">xem <code>${note}</code></span>`:""}
+        </span>`;
+      row.querySelector(".cb").addEventListener("change", (e) => {
+        state[id] = e.target.checked;
+        save();
+        row.classList.toggle("done", e.target.checked);
+        refresh();
+        if(e.target.checked) toast("Đã đánh dấu đạt ✓");
+      });
+      items.appendChild(row);
+    });
+    g.appendChild(items);
+    listEl.appendChild(g);
+  });
+
+  const empty = document.createElement("div");
+  empty.className = "empty hidden";
+  empty.id = "empty";
+  empty.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><p>Không có mục nào khớp bộ lọc / tìm kiếm.</p>`;
+  listEl.appendChild(empty);
+}
+
+function applyFilter(){
+  let visible = 0;
+  // chip dùng tên đầy đủ (red/amber/yellow) còn data-lvl là mã ngắn (r/a/y) — phải map trước khi so
+  const FILTER_TO_LVL = { red:"r", amber:"a", yellow:"y" };
+  DATA.forEach((group, gi) => {
+    const gEl = listEl.querySelector(`.group[data-gi="${gi}"]`);
+    // group role "both" là mục chung 2 repo — hiện ở cả chip Backend lẫn Frontend
+    const gRole = group.role || "both";
+    const okRole = role === "all" || gRole === role || gRole === "both";
+    let shown = 0;
+    gEl.querySelectorAll(".item").forEach(row => {
+      const okL = filter === "all" || row.dataset.lvl === FILTER_TO_LVL[filter];
+      const okQ = !query || row.dataset.text.includes(query);
+      const ok = okRole && okL && okQ;
+      row.classList.toggle("hidden", !ok);
+      if(ok) shown++;
+    });
+    gEl.classList.toggle("hidden", shown === 0);
+    visible += shown;
+  });
+  document.getElementById("empty").classList.toggle("hidden", visible > 0);
+}
+
+function refresh(){
+  let total = 0, done = 0;
+  const counts = { all:0, red:0, amber:0, yellow:0 };
+  const rCounts = { all:0, be:0, fe:0, both:0 };
+  const map = { r:"red", a:"amber", y:"yellow" };
+  DATA.forEach((group, gi) => {
+    let gt = 0, gd = 0;
+    const gr = group.role || "both";
+    group.items.forEach((it, ii) => {
+      total++; gt++; counts.all++; rCounts.all++; rCounts[gr]++;
+      // mục "both" cũng được đếm vào chip Backend/Frontend cho khớp danh sách hiển thị
+      if(gr === "both"){ rCounts.be++; rCounts.fe++; }
+      counts[map[it[0]]]++;
+      if(state[idOf(gi,ii)]){ done++; gd++; }
+    });
+    const gEl = listEl.querySelector(`.group[data-gi="${gi}"]`);
+    const pct = gt ? Math.round(gd/gt*100) : 0;
+    gEl.querySelector("[data-bar]").style.width = pct + "%";
+    gEl.querySelector("[data-frac]").textContent = gd + "/" + gt;
+  });
+  const pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById("ringNum").textContent = pct + "%";
+  document.getElementById("ringFg").style.strokeDashoffset = CIRC * (1 - done/(total||1));
+  document.getElementById("progText").textContent = `${done} / ${total} mục đạt`;
+  document.getElementById("cAll").textContent = counts.all;
+  document.getElementById("cRed").textContent = counts.red;
+  document.getElementById("cAmber").textContent = counts.amber;
+  document.getElementById("cYellow").textContent = counts.yellow;
+  document.getElementById("cRoleAll").textContent = rCounts.all;
+  document.getElementById("cRoleBe").textContent = rCounts.be;
+  document.getElementById("cRoleFe").textContent = rCounts.fe;
+  document.getElementById("cRoleBoth").textContent = rCounts.both;
+}
+
+let toastT;
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toastT);
+  toastT = setTimeout(() => toastEl.classList.remove("show"), 1800);
+}
+
+// filters — chip mức (không đụng chip vai trò)
+document.querySelectorAll(".chip:not(.chip-role)").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll(".chip:not(.chip-role)").forEach(c => c.classList.remove("on"));
+    chip.classList.add("on");
+    filter = chip.dataset.filter;
+    applyFilter();
+  });
+});
+// filters — chip vai trò
+document.querySelectorAll(".chip-role").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll(".chip-role").forEach(c => c.classList.remove("on"));
+    chip.classList.add("on");
+    role = chip.dataset.role;
+    applyFilter();
+  });
+});
+// search
+document.getElementById("search").addEventListener("input", e => {
+  query = e.target.value.trim().toLowerCase();
+  applyFilter();
+});
+// reset
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if(confirm("Đặt lại toàn bộ tiến độ đã tick?")){
+    state = Object.assign({}, REVIEW_STATE); save(); build(); refresh(); applyFilter(); toast("Đã đặt lại tiến độ (giữ tick nhúng của bản review)");
+  }
+});
+// mobile menu
+const sidebar = document.getElementById("sidebar");
+const backdrop = document.getElementById("backdrop");
+document.getElementById("menuBtn").addEventListener("click", () => { sidebar.classList.add("open"); backdrop.classList.add("show"); });
+backdrop.addEventListener("click", () => { sidebar.classList.remove("open"); backdrop.classList.remove("show"); });
+
+// init
+// Nếu là bản review (đã điền REVIEW_META) thì hiện thông tin review trên tiêu đề
+if(REVIEW_META.date){
+  const t = document.querySelector(".page-title");
+  const s = document.querySelector(".page-sub");
+  if(t) t.textContent = "Kết quả review — " + (REVIEW_META.scope || "full") + " · " + REVIEW_META.date;
+  if(s) s.innerHTML = (REVIEW_META.note ? REVIEW_META.note + " · " : "") +
+    "Bản clone từ <b>template/checklist</b>. Mục đã tick = ĐẠT tại thời điểm review; mục chưa tick xem báo cáo finding kèm theo.";
+}
+build(); refresh(); applyFilter();
+</script>
+</body>
+</html>
