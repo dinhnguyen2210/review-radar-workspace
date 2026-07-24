@@ -1,0 +1,135 @@
+# 05 — Vận hành và bảo mật
+
+> ⚠️ **Không commit vào repo:** domain production thật, chuỗi kết nối DB, mật khẩu, token,
+> khoá API. Tài liệu và `DEPLOY.md` dùng placeholder (`<domain-api>.up.railway.app`) là có
+> chủ đích. Giá trị thật nằm ở dashboard Railway/Vercel/Neon.
+
+## 1. Hạ tầng
+
+| Thành phần | Nơi chạy |
+|---|---|
+| Backend API (+ cron + 2 worker trong cùng process) | Railway |
+| Frontend | Vercel |
+| PostgreSQL | Neon (có nhánh staging riêng) |
+| Redis | Upstash |
+| Email | Resend |
+| Telegram | Bot dùng chung toàn hệ thống |
+
+## 2. Biến môi trường backend
+
+Danh sách đầy đủ trong `review-radar-backend/.env.example`.
+
+**App từ chối khởi động nếu thiếu** (fail-fast, cố ý bỏ mọi fallback hard-code):
+`JWT_SECRET`, `ENCRYPTION_KEY`, `APP_URL`.
+
+| Nhóm | Biến |
+|---|---|
+| CSDL | `DATABASE_URL` (runtime, role `app_user`), `DIRECT_URL` (migration, role owner) |
+| Queue | `REDIS_URL` (`rediss://` tự bật TLS), `SYNC_CRON` (mặc định `*/15 * * * *`) |
+| Auth | `JWT_SECRET`, `JWT_EXPIRES_IN`, `REFRESH_TOKEN_TTL_DAYS`, `APP_URL` |
+| Mã hoá | `ENCRYPTION_KEY` — **đúng 32 byte** |
+| Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` (đăng nhập, **phải kèm prefix `/api`**), `GOOGLE_BUSINESS_REDIRECT_URI` (kết nối kênh — **phải khác** cái trên) |
+| Facebook | `FB_APP_ID`, `FB_APP_SECRET`, `FB_REDIRECT_URI`, `FB_GRAPH_VERSION` (mặc định `v22.0`) |
+| AI | `ANTHROPIC_API_KEY`, `AI_MODEL` |
+| Cảnh báo | `RESEND_API_KEY`, `ALERT_FROM_EMAIL`, `TELEGRAM_BOT_TOKEN` |
+| Khác | `ALLOW_SELF_UPGRADE` (mặc định chặn tự nâng gói) |
+
+`TELEGRAM_CHAT_ID` **đã bỏ** — chat id nay nằm ở `Org.telegramChatId` theo từng org.
+
+`ALERT_FROM_EMAIL` mặc định `onboarding@resend.dev` vì domain `reviewradar.vn` **chưa
+verify ở Resend** (tính tới 2026-07-13 domain còn chưa mua) — gửi từ địa chỉ thuộc domain
+đó sẽ bị Resend từ chối.
+
+## 3. Biến môi trường frontend
+
+| Biến | Ý nghĩa |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | **Phải kèm `/api`.** Thiếu ở production ⇒ frontend im lặng gọi về localhost |
+| `NEXT_PUBLIC_API_BASE` | Host trần, **không** `/api`. Chỉ dùng dựng link Google SSO |
+
+Rất dễ nhầm hai biến này — nhầm là hỏng im lặng.
+
+## 4. Quy trình deploy
+
+```
+1. Migration DB (nếu có)   npx prisma migrate deploy   ← chạy TỪ MÁY DEV/CI, dùng DIRECT_URL
+2. Push backend            → Railway tự deploy (start command: node dist/main)
+3. Push frontend           → Vercel tự deploy
+```
+
+**⚠️ Start command của Railway phải là `node dist/main` trần.** Nhét `prisma migrate deploy`
+vào start command sẽ **treo** — đã kiểm chứng.
+
+Hệ quả bắt buộc nhớ: vì migration chạy trước, **luôn có khoảng schema-mới + code-cũ đang
+chạy** ⇒ mọi migration phải backward-compatible (expand/contract). Chi tiết ở
+[02-database-spec.md §4](02-database-spec.md).
+
+**Code rollback được một click. Migration DB thì không.**
+
+## 5. Quy trình git (giai đoạn hiện tại)
+
+Xác nhận **2026-07-23**: đang giai đoạn testing, chưa có khách thật ⇒ **commit và push
+thẳng `main`** ở cả 3 repo, không tạo branch, không mở PR.
+
+Thứ tự push **bắt buộc giữ**: 2 subrepo trước, repo workspace sau — con trỏ submodule không
+được trỏ vào commit chưa push.
+
+Khi có khách thật thì mới quay lại quy trình an toàn (staging, PITR, expand-contract kỷ luật hơn).
+
+### CI là tín hiệu, không phải cổng chặn
+
+Hai repo con là **private trên GitHub Free** ⇒ **không bật được** required-status-check:
+cả branch protection cổ điển lẫn rulesets đều trả **403 "Upgrade to GitHub Pro or make this
+repository public"**. Đây là giới hạn nền tảng, không phải lỗi lệnh.
+
+Quyết định (2026-07-18, xác nhận không nâng Pro): chấp nhận **CI-as-signal** — CI vẫn chạy
+và hiện đỏ/xanh trên mọi PR/push, chỉ không chặn cứng merge. Kỷ luật: **CI đỏ thì không merge.**
+
+> Đừng thử lại `gh api` branch-protection/rulesets — sẽ 403. Đừng đề xuất nâng GitHub Pro.
+
+## 6. Bảo mật — những gì đã làm
+
+**Backend:** fail-fast khi thiếu secret; `@nestjs/throttler` (global 100/phút, auth 5/phút);
+`helmet`; Google SSO kiểm `email_verified`; token SSO trả về qua **URL fragment** thay vì
+query string; cảnh báo khi thiếu `FB_APP_SECRET` ở production; chống prompt-injection trong
+prompt trả lời; chặn tự nâng gói trả phí theo mặc định.
+
+**Frontend:** callback đọc token từ `window.location.hash` rồi `history.replaceState` dọn
+sạch; security headers + CSP mạnh trong `next.config.mjs` với `connect-src` **khoá vào đúng
+origin API**.
+
+**Tầng DB:** Row Level Security + FORCE trên 5 bảng nhạy cảm, fail-closed. Chi tiết và cái
+bẫy BYPASSRLS: [02-database-spec.md §5](02-database-spec.md).
+
+**Đã vá:** Next.js nâng `14.2.5 → 14.2.35` (CVE-2025-29927, auth-bypass middleware); vá
+SSRF của webpack qua `overrides`.
+
+## 7. Những thao tác KHÔNG hoàn tác được
+
+| Thao tác | Hậu quả |
+|---|---|
+| Đổi `ENCRYPTION_KEY` | **Toàn bộ token trong `Connection` và `*AuthSession` thành rác** ⇒ mọi kết nối của mọi khách chết, phải kết nối lại từ đầu |
+| `prisma migrate deploy` | Không rollback được. Phải expand/contract |
+| Xoá `Org` | Cascade xuống connection, review, reply, phiên OAuth, vote kênh |
+| Rotate mật khẩu DB | Phải cập nhật đồng thời `DATABASE_URL` (Railway) và các nơi dùng `DIRECT_URL` |
+
+> Mật khẩu DB **đã từng lộ trong lịch sử chat phiên 2026-07-09**. Nếu chưa rotate thì nên
+> rotate. Cũng vì git history còn dấu vết mật khẩu cũ mà **không được để repo thành public**.
+
+## 8. Việc bảo mật còn hoãn (có chủ đích)
+
+| Việc | Vì sao hoãn |
+|---|---|
+| Cookie httpOnly thay Bearer/localStorage | FE/BE khác domain ⇒ cookie cross-site, mở lại CSRF. Chỉ xét lại khi về cùng domain cha |
+| OAuth `state` / chống CSRF cho luồng OAuth | Cần session store |
+| Refresh + thu hồi JWT access token | Access token 15 phút hiện không revoke được giữa chừng |
+| CSP nonce (bỏ `'unsafe-inline'`) | Cần đổi cách render |
+| Nâng major để vá `npm audit` còn lại (uuid/googleapis, `@nestjs/schedule`, `@nestjs/core`, Next 15/16) | Rủi ro vỡ, làm riêng có kiểm thử |
+
+## 9. Mẹo debug đã dùng được
+
+- `GET /api/auth/google` trả **302** sang Google; header `Location` lộ `client_id` và
+  `redirect_uri` mà server đang thực sự dùng ⇒ kiểm biến môi trường **không cần vào dashboard Railway**.
+- `GET /api/health/ready` để phân biệt "app sống" với "app sống nhưng DB/Redis chết".
+- Sau khi FORCE RLS, Prisma Studio bằng role app **không thấy row nào** là đúng — cần
+  `app.bypass_rls='on'`, không phải mất dữ liệu.

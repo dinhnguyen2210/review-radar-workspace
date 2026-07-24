@@ -1,0 +1,110 @@
+# 04 — Yêu cầu sản phẩm và trạng thái
+
+Cập nhật: **2026-07-24**. Trạng thái phản ánh code thật, không phải kế hoạch.
+
+Ký hiệu: ✅ xong · 🟡 xong một phần · ⛔ cố ý chưa làm
+
+## 1. Người dùng mục tiêu
+
+Chủ quán ăn / F&B nhỏ ở Việt Nam, tự quản lý trang Facebook và địa điểm Google Maps, không
+có nhân sự chuyên chăm sóc đánh giá. Giao diện và mọi nội dung sinh ra đều **tiếng Việt**.
+
+Giả định vận hành: **một org = một quán**, một người dùng chính (`role=owner`). Nhiều
+location cho một org là hướng mở rộng, **chưa** làm.
+
+## 2. Tính năng F1–F6
+
+### F1 — Kết nối kênh ✅
+
+| Yêu cầu | Trạng thái |
+|---|---|
+| Kết nối Google Business Profile qua OAuth | ✅ |
+| Kết nối Facebook qua OAuth, chọn Page rồi chọn bài viết | ✅ |
+| Không bắt người dùng tự lấy access token / resource name | ✅ |
+| Token mã hoá at-rest (AES-256-GCM) | ✅ |
+| Tạm dừng / bật lại kênh mà không mất token | ✅ |
+| Ngắt kết nối: thu hồi token phía nền tảng + xoá khỏi DB, giữ lịch sử review | ✅ |
+| Thêm bài viết thứ 2+ của Page đã kết nối, không đăng nhập lại | ✅ |
+| Hiển thị **thông tin bài viết** (nội dung rút gọn, ngày đăng, link, số bình luận đã đồng bộ) | ✅ backend · frontend đang làm |
+| Đồng bộ ngay khi vừa kết nối (không chờ cron) | ✅ |
+| Nút "Đồng bộ lại" thủ công | ✅ backend · frontend đang làm |
+| Hiện **lý do** kênh lỗi (`lastErrorMsg`) trên giao diện | ⛔ dữ liệu đã có trong DB, chưa trả ra API — xem [06](06-todo-and-backlog.md) |
+
+### F2 — Hộp thư đánh giá ✅
+
+| Yêu cầu | Trạng thái |
+|---|---|
+| Gom Google + Facebook về một danh sách | ✅ |
+| Lọc theo kênh / trạng thái / số sao / chỉ đánh giá xấu | ✅ (lọc phía server) |
+| Lọc theo **bài viết** Facebook | ✅ backend · frontend đang làm |
+| Sắp xếp theo thời gian / số sao / tên khách | ✅ backend · frontend đang làm |
+| Phân trang ổn định (không nhảy bản ghi) | ✅ tie-breaker `id` |
+| Bỏ qua một đánh giá | ✅ |
+| Trạng thái lọc + trang lưu trong URL (chia sẻ được link) | ✅ |
+| Tìm kiếm toàn văn theo nội dung / tên khách | ⛔ chưa có |
+| Ghim đánh giá quan trọng | ⛔ chưa có — đề xuất ở [06](06-todo-and-backlog.md) |
+
+### F3/F4 — Soạn và đăng trả lời ✅
+
+| Yêu cầu | Trạng thái |
+|---|---|
+| Sinh nháp tiếng Việt theo tông giọng của quán | ✅ |
+| Chủ quán sửa nháp trước khi đăng | ✅ |
+| Đăng ngược lên Google | ✅ |
+| Đăng ngược lên Facebook (reply vào comment) | ✅ |
+| Fallback "copy để dán tay" khi không đăng được | ✅ `mode: 'copy_fallback'` |
+| Chặn gọi AI khi hết hạn mức (kiểm **trước** khi gọi LLM) | ✅ |
+| Ghi lại chi phí từng lần gọi AI | ✅ bảng `AiUsage` |
+| Chống prompt-injection từ nội dung đánh giá | ✅ |
+| Mẫu câu trả lời nhanh (không tốn AI) | ⛔ chưa có |
+| Trả lời hàng loạt | ⛔ chưa có |
+
+### F5 — Cảnh báo đánh giá xấu ✅
+
+| Yêu cầu | Trạng thái |
+|---|---|
+| Cảnh báo khi có đánh giá ≤ 2 sao | ✅ qua queue riêng |
+| Gửi Telegram + Email | ✅ |
+| Người nhận cấu hình **theo từng org** | ✅ |
+| Bắn thử cảnh báo để kiểm cấu hình | ✅ `POST /org/settings/test-alert` |
+| Cảnh báo khi kênh chết (`status='error'`) | ✅ |
+| Cảnh báo cho bình luận Facebook | ⛔ **cố ý không** — comment không có số sao |
+| Digest hàng ngày/tuần thay vì bắn từng cái | ⛔ chưa có |
+
+### F6 — Dashboard 🟡
+
+| Yêu cầu | Trạng thái |
+|---|---|
+| Số liệu tổng quan + review mới nhất | ✅ |
+| Xu hướng theo tuần | ✅ |
+| Onboarding nhắc việc chưa làm | ✅ |
+| Phân tích chủ đề (món ăn / phục vụ / giá) | ⛔ chưa có |
+
+## 3. Yêu cầu phi chức năng
+
+| Yêu cầu | Trạng thái |
+|---|---|
+| Đa tenant, cách ly dữ liệu giữa các org | ✅ `orgId` từ JWT + **RLS ở tầng DB** |
+| Token nền tảng mã hoá at-rest | ✅ AES-256-GCM |
+| Rate limit | ✅ global 100/phút, auth 5/phút |
+| Security headers + CSP | ✅ `helmet` (BE) + `next.config.mjs` (FE) |
+| Sync idempotent (không nhân bản review) | ✅ unique `[orgId, channel, externalId]` |
+| Chịu lỗi tạm thời của nền tảng | ✅ đếm 5 lần liên tiếp mới báo hỏng |
+| Kiểm soát chi phí AI | ✅ hạn mức + model rẻ + ghi log chi phí |
+| CI chạy trên mọi push/PR | ✅ (là **tín hiệu**, không chặn merge — xem [05](05-operations-and-security.md)) |
+| Test tự động backend | ✅ Jest, hiện > 300 test |
+| Test tự động frontend | 🟡 không có unit test; có lint + typecheck + Playwright E2E |
+| Test phủ RLS | ⛔ kiểm thủ công bằng `npm run verify:rls` |
+| Audit log | ⛔ cố ý chưa làm |
+| Thanh toán / subscription | ⛔ cố ý chưa làm, chờ chốt mô hình giá |
+
+## 4. Giới hạn đã biết, **không** phải bug
+
+1. **Bình luận Facebook không có số sao** ⇒ không cảnh báo, và khi sắp xếp theo sao thì
+   luôn nằm cuối. Hệ quả trực tiếp của chiến lược comment-as-review.
+2. **Link `pfbid...` không dùng được.** Không có id số ⇒ Graph API không giải được. Người
+   dùng phải lấy permalink có id số.
+3. **Độ trễ đồng bộ tới 15 phút** với đánh giá mới (trừ khi bấm "Đồng bộ lại"). Có hướng
+   giảm bằng webhook — xem [06](06-todo-and-backlog.md).
+4. **Hai enum `plan` khác nhau** (`OrgPlan` vs `BillingPlan`) — cố ý, đừng gộp.
+5. **Không tự nâng gói được** trừ khi bật `ALLOW_SELF_UPGRADE=true`.
