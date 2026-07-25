@@ -163,23 +163,32 @@ Mọi lỗi thoát khỏi controller đều đi qua `AllExceptionsFilter`
 (CONTRACT-API §0.2):
 
 ```
-{ statusCode, message, error, timestamp, path, code? }
+{ statusCode, message, error, timestamp, path, code?, params?, fields? }
 ```
 
-- **`code`** (thêm 2026-07-25, *optional*) — **mã lỗi máy-đọc, tiếng Anh** dạng `DOMAIN_REASON`
-  (vd `AUTH_INVALID_CREDENTIALS`, `FACEBOOK_SESSION_EXPIRED`). Nguồn sự thật:
-  enum tập trung `backend/src/common/error-codes.ts`; bảng đầy đủ code→status→ý nghĩa ở
-  **CONTRACT-API §0.2.1**. Lỗi nghiệp vụ (`throw new XxxException({ code, message })`) đều mang code.
-- **`message`** — vẫn là **câu tiếng Việt** như cũ, đóng vai trò **fallback**.
+- **`code`** (2026-07-25, *optional*) — **mã lỗi máy-đọc, tiếng Anh** dạng `DOMAIN_REASON`
+  (vd `AUTH_INVALID_CREDENTIALS`, `FACEBOOK_SESSION_EXPIRED`; lỗi validate = `VALIDATION_FAILED`).
+  Nguồn sự thật: enum `backend/src/common/error-codes.ts`; bảng đầy đủ ở **CONTRACT-API §0.2.1**.
+  Lỗi nghiệp vụ (`throw new XxxException({ code, message })`) đều mang code.
+- **`params?`** (*optional*) — giá trị nội suy cho lỗi động, vd `BILLING_AI_QUOTA_EXCEEDED` →
+  `{ limit, plan }`, các `REPLY_*` → `{ channel }`. FE nội suy `{param}` vào bản dịch để giữ
+  số/tên cụ thể. Lỗi passthrough của provider (Graph/Google API) KHÔNG có params (text thượng nguồn).
+- **`fields?`** (*optional*, **Phase 2 — xong 2026-07-25**) — CHỈ với lỗi validate: mảng
+  `{ field, code, message }`, mỗi phần tử = một ràng buộc fail. `code` = `VALIDATION_<...>`
+  (bảng ở **CONTRACT-API §0.2.2**); `message` = câu gốc class-validator (fallback). FE map
+  `field → validation.<code>`, thiếu bản dịch thì hiện `message`.
+- **`message`** — vẫn là **câu tiếng Việt/EN gốc** (validate: **mảng**), đóng vai trò **fallback**.
 
-**Vì sao có `code`:** để **frontend dịch lỗi theo ngôn ngữ** (i18n). FE map `code` → key
-`errors.<CODE>` trong `frontend/src/i18n/{vi,en}.json` (helper `lib/api/error-message.ts`
-`translateApiError`); **không có code / chưa có bản dịch ⇒ hiện `message` server**. Field lỗi
-validate của ValidationPipe là **mảng string CHƯA có code** (FE vẫn match theo field như cũ) —
-đó là **Phase 2**, xem [06 §B](06-todo-and-backlog.md).
+**Vì sao có `code`/`params`/`fields`:** để **frontend dịch lỗi theo ngôn ngữ** (i18n) mà không
+đoán chuỗi. FE: nghiệp vụ → `errors.<CODE>` (+ `params`); validate → `validation.<CODE>` theo
+`fields[]`; helper `lib/api/error-message.ts` (`translateApiError`, `translateValidationField`).
+**Không có code / chưa có bản dịch ⇒ hiện `message` server.** Regex khớp text VN cũ chỉ còn là
+fallback cho server không trả `fields[]`.
 
-`code` là field **thêm, optional** ⇒ client cũ không vỡ. Đổi/thêm mã lỗi phải cập nhật cả
-`error-codes.ts` **và** CONTRACT-API + regen `openapi.json` (đồng bộ sang FE theo [§8 doc 01](01-architecture-overview.md)).
+Tất cả `code`/`params`/`fields` là field **thêm, optional** ⇒ client cũ không vỡ. Đổi/thêm mã phải
+cập nhật `error-codes.ts`/`validation-error-codes.ts` **và** CONTRACT-API + regen `openapi.json`
+(đồng bộ sang FE theo [§8 doc 01](01-architecture-overview.md)). CÒN LẠI: **Phase 3** i18n
+`lastErrorMsg` (lỗi sync đã lưu DB) — xem [06 §B](06-todo-and-backlog.md).
 
 ## 4. Hộp thư đánh giá (F2)
 
