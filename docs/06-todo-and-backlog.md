@@ -28,7 +28,7 @@ nghiên cứu tính năng mới **dựa trên code hiện có**.
 | B5 | Không có audit log | Cố ý hoãn |
 | B6 | Không có bảng subscription/payment | Cố ý hoãn tới khi chốt mô hình giá |
 | B7 | OAuth `state`/CSRF, refresh+revoke JWT, CSP nonce | Cố ý hoãn — xem [05 §8](05-operations-and-security.md) |
-| B9 | ~~i18n lỗi backend (Phase 1–3)~~ **XONG 2026-07-25** | Lỗi nghiệp vụ (`code`+`params`), lỗi validate (`fields[]`), và lỗi sync đã lưu (`lastErrorCode`, kèm hiện lý do ra UI — feature C3) đều đã i18n. Xem [03 §3.4](03-business-flows.md). ⚠️ Migration `add_connection_last_error_code` đã tạo nhưng **chưa apply DB** — chạy `npx prisma migrate deploy` (DIRECT_URL) trước/khi deploy |
+| B9 | ~~i18n lỗi backend (Phase 1–3)~~ **XONG 2026-07-25** | Lỗi nghiệp vụ (`code`+`params`), lỗi validate (`fields[]`), và lỗi sync đã lưu (`lastErrorCode`, kèm hiện lý do ra UI — feature C3) đều đã i18n. Xem [03 §3.4](03-business-flows.md). Migration `add_connection_last_error_code` đã apply DB. |
 
 ---
 
