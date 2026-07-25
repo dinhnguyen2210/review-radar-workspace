@@ -28,6 +28,8 @@ nghiên cứu tính năng mới **dựa trên code hiện có**.
 | B5 | Không có audit log | Cố ý hoãn |
 | B6 | Không có bảng subscription/payment | Cố ý hoãn tới khi chốt mô hình giá |
 | B7 | OAuth `state`/CSRF, refresh+revoke JWT, CSP nonce | Cố ý hoãn — xem [05 §8](05-operations-and-security.md) |
+| B8 | i18n lỗi validate (ValidationPipe) — **Phase 2** | Phase 1 (lỗi nghiệp vụ có `code`, xem [03 §3.4](03-business-flows.md)) đã xong 2026-07-25. Lỗi validate còn trả mảng string tiếng Việt không code ⇒ FE hiện nguyên văn; muốn dịch cần `exceptionFactory` phát code theo constraint |
+| B9 | i18n `lastErrorMsg` (lỗi sync đã lưu) — **Phase 3** | Là chuỗi VN lưu DB ⇒ cần thêm cột `lastErrorCode` + migration (expand/contract) rồi FE dịch. Ưu tiên thấp |
 
 ---
 

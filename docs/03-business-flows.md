@@ -156,6 +156,31 @@ Sync dùng `prisma.forSystem()` (bỏ qua RLS) vì worker không chạy trong ng
 `lastErrorMsg` chứa **câu tiếng Việt đã làm sạch** do SyncService tự dựng theo loại lỗi —
 **không bao giờ** ghi raw error của nền tảng (có thể kèm token/URL/trace id).
 
+### 3.4 Hình dạng lỗi HTTP + mã lỗi (i18n)
+
+Mọi lỗi thoát khỏi controller đều đi qua `AllExceptionsFilter`
+(`backend/src/common/http-exception.filter.ts`) và trả về **cùng một shape**
+(CONTRACT-API §0.2):
+
+```
+{ statusCode, message, error, timestamp, path, code? }
+```
+
+- **`code`** (thêm 2026-07-25, *optional*) — **mã lỗi máy-đọc, tiếng Anh** dạng `DOMAIN_REASON`
+  (vd `AUTH_INVALID_CREDENTIALS`, `FACEBOOK_SESSION_EXPIRED`). Nguồn sự thật:
+  enum tập trung `backend/src/common/error-codes.ts`; bảng đầy đủ code→status→ý nghĩa ở
+  **CONTRACT-API §0.2.1**. Lỗi nghiệp vụ (`throw new XxxException({ code, message })`) đều mang code.
+- **`message`** — vẫn là **câu tiếng Việt** như cũ, đóng vai trò **fallback**.
+
+**Vì sao có `code`:** để **frontend dịch lỗi theo ngôn ngữ** (i18n). FE map `code` → key
+`errors.<CODE>` trong `frontend/src/i18n/{vi,en}.json` (helper `lib/api/error-message.ts`
+`translateApiError`); **không có code / chưa có bản dịch ⇒ hiện `message` server**. Field lỗi
+validate của ValidationPipe là **mảng string CHƯA có code** (FE vẫn match theo field như cũ) —
+đó là **Phase 2**, xem [06 §B](06-todo-and-backlog.md).
+
+`code` là field **thêm, optional** ⇒ client cũ không vỡ. Đổi/thêm mã lỗi phải cập nhật cả
+`error-codes.ts` **và** CONTRACT-API + regen `openapi.json` (đồng bộ sang FE theo [§8 doc 01](01-architecture-overview.md)).
+
 ## 4. Hộp thư đánh giá (F2)
 
 `GET /reviews` — lọc + sắp xếp + phân trang, tất cả làm **phía server**:
