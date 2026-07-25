@@ -1,7 +1,8 @@
 # 06 — Việc cần làm và hướng phát triển
 
-Cập nhật **2026-07-24**. Chia làm ba phần: việc đang dở ngay bây giờ, nợ kỹ thuật, và
-nghiên cứu tính năng mới **dựa trên code hiện có**.
+Cập nhật **2026-07-25**. Chia làm bốn phần: việc đang dở ngay bây giờ, nợ kỹ thuật,
+nghiên cứu tính năng mới **dựa trên code hiện có**, và đợt thiết kế lại giao diện app
+đang chạy ([mục E](#e-thiết-kế-lại-giao-diện-app--đang-chạy)).
 
 ---
 
@@ -14,6 +15,9 @@ nghiên cứu tính năng mới **dựa trên code hiện có**.
 | A3 | **Cài Playwright ở máy dev** | `npx playwright install` — E2E hiện không chạy được (`chrome-headless-shell` chưa có) |
 | A4 | Thêm E2E cho luồng "Đồng bộ lại" | Chưa có spec nào mock `POST /connections/:id/sync` (202 + các mã lỗi) |
 | A5 | Kiểm thật trên môi trường chạy | Sau khi deploy: bấm kết nối bài mới → xem có đồng bộ ngay không; bấm "Đồng bộ lại"; kiểm 2 kết nối cũ có tự hiện thông tin bài viết sau vòng sync kế tiếp không |
+| A6 | **Commit + push phần giao diện E0–E1** | Đã xong code, **chưa commit**. `review-radar-frontend/` trước → rồi con trỏ submodule ở root. Xem [E0](#e0-header-app--xong-2026-07-25-chưa-commit), [E1](#e1-đợt-1--xong-2026-07-25-chưa-commit) |
+| A7 | **Chạy `frontend-reviewer` soát E0–E1** | Hai đợt này làm **trực tiếp từ phiên root**, KHÔNG qua `frontend-agent` ⇒ đã bỏ qua bước reviewer mà `CLAUDE.md` yêu cầu. Reviewer chỉ đọc, xuất `review_output/REVIEW-frontend-<ngày>.html` |
+| A8 | **Chốt quy trình agent cho các đợt sau** | Đang có hai chỉ dẫn ngược nhau: `CLAUDE.md` bảo định tuyến code qua builder agent; cấu hình phiên bảo không spawn agent trừ khi user yêu cầu. **Chủ dự án chưa chốt** — hỏi trước khi bắt đầu E2 |
 
 ---
 
@@ -176,3 +180,92 @@ Khi có khách thật:                 C11, B5 (audit log), B6 (thanh toán)
 **Nguyên tắc chọn việc**: ưu tiên thứ dùng lại được hạ tầng đã có (queue, cảnh báo, adapter,
 `AiUsage`) và không đụng tới những chỗ đã ghi rõ là *cố ý làm vậy* trong
 [02](02-database-spec.md) và [04](04-requirements-and-status.md).
+
+---
+
+## E. Thiết kế lại giao diện app — đang chạy
+
+Bắt đầu 2026-07-25 từ góp ý của chủ dự án về thanh header. Chỉ đụng
+`review-radar-frontend/`; E4 là phần duy nhất cần backend.
+
+**Nguyên tắc xuyên suốt — kim tự tháp hành động**: xếp trang theo mức cần hành động
+giảm dần → *việc phải làm* → *chỉ số* → *đang diễn ra* → *bối cảnh dài hạn*. Và:
+**tránh mọi sự lặp lại** (một thông tin chỉ xuất hiện đúng một chỗ).
+
+### E0. Header app — **XONG 2026-07-25, chưa commit**
+
+Bỏ `<h1>` tiêu đề trang khỏi topbar (trùng với `<h1>` mỗi page tự render); trái để trống
+từ `lg` (sidebar đã có logo), dưới `lg` hiện thương hiệu; phải gom nhóm ngôn ngữ + avatar;
+avatar tròn chữ cái đầu thay cho email thô, tên/email chỉ nằm trong menu; menu đóng bằng
+Esc + tự đóng khi đổi route; banner onboarding đổi sang nền teal nhạt + icon + nút bấm thật.
+
+File: `components/layout/topbar.tsx`, `components/layout/nav.ts` (xoá bảng `TITLES`),
+`components/language-switcher.tsx` (thêm prop `compact`), `i18n/config.ts`
+(`LOCALE_SHORT_LABELS`), `components/dashboard/onboarding-hero.tsx`.
+
+### E1. Đợt 1 — **XONG 2026-07-25, chưa commit**
+
+Thanh việc cần làm + KPI có phân cấp + khối Sức khoẻ kênh + sắp lại thứ tự trang Tổng quan.
+
+File mới: `lib/weekly-trend.ts`, `hooks/use-connections.ts`,
+`hooks/use-bad-unanswered-count.ts`, `components/dashboard/action-bar.tsx`,
+`components/dashboard/channel-health-card.tsx`.
+File sửa: `app/(dashboard)/dashboard/page.tsx`, `hooks/use-connections-attention.ts`,
+`i18n/vi.json` + `i18n/en.json` (thêm 17 key, xoá `dashboard.kpiBad`).
+
+Hai thay đổi có chủ ý, đừng "sửa lại": (1) ô KPI *Đánh giá xấu* bị bỏ, thay bằng *Điểm
+trung bình* — phần cần hành động của nó đã lên ActionBar và chính xác hơn (chỉ đếm review
+xấu **chưa trả lời**); (2) điểm TB bị gỡ khỏi header khối *Phân bố sao* để không trùng ô KPI.
+
+### E2. Đợt 2 — nâng cấp khối nội dung (không đụng backend)
+
+- **E2a. Tab lọc nhanh trong "Đánh giá gần đây"**: `Tất cả | Chưa trả lời | Xấu`, lọc ngay
+  trong card, không phải rời trang. `DashboardStats.recentReviews` không nhận filter ⇒ lọc
+  phía client trên mảng đã có, hoặc gọi `listReviews` riêng nếu muốn số đúng tuyệt đối.
+- **E2b. Nút "Trả lời" trên từng dòng** → dẫn sang `/reviews` và mở đúng review đó. Trang
+  `/reviews` đã đọc filter từ URL search params; **kiểm xem có tham số mở sẵn một review
+  chưa** — nếu chưa thì thêm (ví dụ `?open=<id>`), đó là phần việc chính của E2b.
+- **E2c. Phân bố sao bấm được**: mỗi hàng sao → `/reviews?rating=<n>` (BE đã hỗ trợ tham số
+  `rating`). Hàng có `count = 0` thì không cho bấm.
+- **E2d. Khối "Hạn mức AI"** ở cột phải, dưới Phân bố sao: thanh tiến trình từ
+  `GET /billing/usage` (`aiQuotaLimit`, `remaining`). Sắp hết → amber + link `/billing`.
+  Đây là chỗ nhắc nâng gói tự nhiên hơn hẳn promo card cứng ở cuối sidebar.
+
+### E3. Đợt 3 — khối Xu hướng (không đụng backend)
+
+- Cột chồng: phần dưới = `weeklyTrend[].bad` (đỏ), phần trên = phần còn lại. Hiện chart chỉ
+  dùng một phần dữ liệu đã có.
+- Tab đổi chỉ số: **Số lượng** / **Điểm trung bình** (`avgRating` đang không được vẽ).
+- Cột tuần cuối vẽ nhạt/gạch chéo + chú thích "tuần này chưa kết thúc".
+- Ẩn hẳn khối khi có **dưới 4 tuần** dữ liệu (12 cột với 9 cột rỗng trông như lỗi) và ẩn
+  dưới breakpoint `sm` (chart 12 cột trên màn 360px vô nghĩa).
+- Giảm chiều cao 256px → ~180px.
+
+### E4. Đợt 4 — **CẦN BACKEND**, mở khoá delta cho 2 KPI còn lại
+
+Hiện chỉ *Tổng đánh giá* và *Điểm trung bình* có so sánh tuần (lấy từ `weeklyTrend`).
+*Chưa trả lời* và *Tỉ lệ phản hồi* không có, vì `WeeklyTrendItem` thiếu số đã trả lời.
+
+1. Thêm `answered` vào `WeeklyTrendItem` (bắt buộc) — `dashboard/weekly-trend.util.ts`.
+2. *(tuỳ chọn)* Thêm `unansweredBad` vào `DashboardStatsResponse` ⇒ bỏ được request phụ
+   `/reviews?badOnly=true&status=unanswered&pageSize=1` mà `use-bad-unanswered-count.ts`
+   đang dùng.
+3. Cập nhật `docs/CONTRACT-API.md` **trong cùng thay đổi**, rồi chạy trọn quy trình sync:
+   BE `npm run openapi:gen` → commit `openapi.json` → copy sang FE root → FE
+   `npm run types:gen` → commit cả `openapi.json` lẫn `src/types/api.gen.ts`. Hai commit,
+   hai repo, subrepo push trước.
+4. FE: bỏ dòng bối cảnh tạm ở hai ô đó, thay bằng `<WeekDelta>`. **Lưu ý chiều màu**: với
+   *Chưa trả lời*, tăng là **xấu** — `WeekDelta` hiện mặc định tăng = tốt, phải thêm prop
+   đảo chiều.
+
+### Ràng buộc kỹ thuật phải nhớ khi làm tiếp
+
+| | |
+|---|---|
+| **Tuần đang chạy** | Phần tử **cuối** `weeklyTrend` là tuần chưa đủ 7 ngày. `compareLastCompleteWeek()` (`lib/weekly-trend.ts`) cố tình so `n-2` với `n-3`. Đem tuần cuối đi so là ra "giảm" giả mỗi thứ Ba |
+| **Số đếm phải khớp link** | Con số trên ActionBar và bộ filter của CTA phải **cùng một truy vấn**, nếu không user bấm vào sẽ thấy số khác |
+| **`badReviews` ≠ việc cần làm** | `DashboardStats.badReviews` đếm cả review xấu đã trả lời/đã bỏ qua. Việc cần làm là **xấu + `status=unanswered`** |
+| **i18n song ngữ** | Mọi chuỗi mới phải có ở **cả** `vi.json` và `en.json`; số nhiều theo quy ước `<key>One` / `<key>Other` (tiếng Việt hai key giống nhau) |
+| **Query key dùng chung** | `["connections"]` qua `useConnections()`, `["dashboard","stats"]` qua `useDashboardStats()` — thêm chỗ dùng mới thì gọi hook có sẵn để React Query dedupe, đừng `useQuery` thẳng |
+| **Thứ tự DOM ở mobile** | Đã cân nhắc và **cố ý không** dùng CSS `order` để đảo Sức khoẻ kênh lên trên danh sách review: thứ tự nhìn thấy khác thứ tự DOM sẽ hỏng điều hướng bàn phím/screen reader. Kênh hỏng đã được ActionBar bắt ở dòng đầu trang |
+| **Kiểm trước khi báo xong** | `npm run typecheck` + `npm run lint` + `npm run build` trong `review-radar-frontend/`. Chưa có unit test cho FE (xem B3) |
