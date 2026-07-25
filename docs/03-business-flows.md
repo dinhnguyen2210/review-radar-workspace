@@ -187,8 +187,14 @@ fallback cho server không trả `fields[]`.
 
 Tất cả `code`/`params`/`fields` là field **thêm, optional** ⇒ client cũ không vỡ. Đổi/thêm mã phải
 cập nhật `error-codes.ts`/`validation-error-codes.ts` **và** CONTRACT-API + regen `openapi.json`
-(đồng bộ sang FE theo [§8 doc 01](01-architecture-overview.md)). CÒN LẠI: **Phase 3** i18n
-`lastErrorMsg` (lỗi sync đã lưu DB) — xem [06 §B](06-todo-and-backlog.md).
+(đồng bộ sang FE theo [§8 doc 01](01-architecture-overview.md)).
+
+**Lỗi sync đã lưu (Phase 3 — xong 2026-07-25):** `Connection.lastErrorMsg` (câu VN, xem §3.3)
+là dữ liệu lưu DB, KHÔNG trả ra API. Song song có cột **`lastErrorCode`** (`SYNC_ERROR_AUTH` |
+`SYNC_ERROR_TEMPORARY` | null) — mã máy-đọc DUY NHẤT được expose trong `ConnectionResponse`.
+FE dịch `syncError.<code>` (nội suy tên kênh từ `connection.channel`) và hiện lý do dưới badge
+lỗi ở trang Kết nối. `lastErrorMsg` giữ nội bộ cho cảnh báo Telegram/email (người nhận VN).
+Bảng mã sync ở **CONTRACT-API §0.2.3**.
 
 ## 4. Hộp thư đánh giá (F2)
 

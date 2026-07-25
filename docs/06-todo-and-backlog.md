@@ -28,7 +28,7 @@ nghiên cứu tính năng mới **dựa trên code hiện có**.
 | B5 | Không có audit log | Cố ý hoãn |
 | B6 | Không có bảng subscription/payment | Cố ý hoãn tới khi chốt mô hình giá |
 | B7 | OAuth `state`/CSRF, refresh+revoke JWT, CSP nonce | Cố ý hoãn — xem [05 §8](05-operations-and-security.md) |
-| B9 | i18n `lastErrorMsg` (lỗi sync đã lưu) — **Phase 3** | Là chuỗi VN lưu DB ⇒ cần thêm cột `lastErrorCode` + migration (expand/contract) rồi FE dịch. Ưu tiên thấp. (Phase 1 lỗi nghiệp vụ + Phase 2 lỗi validate `fields[]` + nội suy `params` đã xong 2026-07-25 — xem [03 §3.4](03-business-flows.md)) |
+| B9 | ~~i18n lỗi backend (Phase 1–3)~~ **XONG 2026-07-25** | Lỗi nghiệp vụ (`code`+`params`), lỗi validate (`fields[]`), và lỗi sync đã lưu (`lastErrorCode`, kèm hiện lý do ra UI — feature C3) đều đã i18n. Xem [03 §3.4](03-business-flows.md). ⚠️ Migration `add_connection_last_error_code` đã tạo nhưng **chưa apply DB** — chạy `npx prisma migrate deploy` (DIRECT_URL) trước/khi deploy |
 
 ---
 
@@ -85,18 +85,14 @@ Bắt buộc nếu làm (b): lấy thêm `from{id}` và **bỏ qua mọi comment
 Cần test hồi quy riêng cho đúng tình huống này. Cân nhắc thêm cột `parentExternalId` trên
 `Review` để hiển thị dạng cây thay vì danh sách phẳng.
 
-### C3. Hiện lý do kênh chết ra giao diện ⭐ rẻ nhất trong danh sách — công S
+### C3. ~~Hiện lý do kênh chết ra giao diện~~ **XONG 2026-07-25** (kèm i18n Phase 3)
 
-`Connection.lastErrorMsg` **đã có sẵn trong DB**, đã được làm sạch tiếng Việt cho người dùng
-cuối, và đang được dùng trong cảnh báo gửi cho org. Chỉ là chưa trả ra API — comment trong
-schema ghi rõ *"Khi FE làm UI thì mới thêm vào toPublic + CONTRACT-API.md"*.
-
-Hiện tại chủ quán chỉ thấy "Cần kết nối lại" mà không biết vì mất quyền, Page bị xoá, hay
-mạng chập chờn kéo dài — ba việc xử lý khác hẳn nhau.
-
-Việc cần làm: thêm `lastErrorMsg` vào `toPublic()` + `ConnectionResponse` + contract, rồi
-hiện dưới badge lỗi. **Kiểm lại một lần** rằng không có đường nào ghi raw error của
-Graph/Google vào cột này trước khi phơi ra API.
+Đã làm i18n-native: thay vì phơi `lastErrorMsg` (chuỗi VN), backend expose **`lastErrorCode`**
+(`SYNC_ERROR_AUTH` | `SYNC_ERROR_TEMPORARY`) trong `ConnectionResponse`; FE dịch `syncError.<code>`
+(nội suy tên kênh) và hiện dưới badge "Cần kết nối lại" ở `connection-row.tsx`. Chủ quán giờ
+phân biệt được **mất quyền / phải kết nối lại** vs **nền tảng lỗi tạm thời kéo dài**.
+`lastErrorMsg` (VN, đã làm sạch) vẫn giữ nội bộ cho cảnh báo Telegram/email — KHÔNG expose ra
+API (tránh rủi ro lộ raw error). Xem [03 §3.4](03-business-flows.md).
 
 ### C4. Tìm kiếm toàn văn trong hộp thư — công M
 
