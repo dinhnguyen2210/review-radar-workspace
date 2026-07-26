@@ -203,8 +203,9 @@ của Neon (`neondb_owner`) có **BYPASSRLS** ⇒ nối bằng nó là RLS coi n
 - Role runtime `app_user` tạo bằng `scripts/create-app-role.sql` (LOGIN, NOBYPASSRLS,
   grant DML + default privileges).
 - Cấu hình: `DATABASE_URL` = `app_user`, `DIRECT_URL` = owner (cho migration).
-- Kiểm chứng: `npm run verify:rls` (đã PASS 5/5 trên staging; hạ tầng RLS đã áp cho
-  production ngày 2026-07-09).
+- Kiểm chứng: `npm run verify:rls` — **PASS 5/5 trên staging, lần gần nhất 2026-07-26**
+  (hạ tầng RLS đã áp cho production ngày 2026-07-09). Script tự dọn dữ liệu test và **từ chối
+  chạy** nếu thiếu cờ `RLS_TARGET_IS_THROWAWAY=1`.
 - Sau khi FORCE RLS, mở Prisma Studio/psql bằng role app sẽ **không thấy row nào** nếu
   chưa set `app.bypass_rls='on'` — đây là đúng, không phải mất dữ liệu.
 
