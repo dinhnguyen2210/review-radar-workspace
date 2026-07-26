@@ -12,10 +12,10 @@ nghiên cứu tính năng mới **dựa trên code hiện có**, và đợt thi�
 |---|---|---|
 | A1 | **Áp 2 migration lên production** | `20260724090000_add_facebook_post_meta`, `20260724093000_add_review_connection_index`. Chạy `npx prisma migrate deploy` với `DIRECT_URL` **từ máy dev/CI, TRƯỚC khi deploy code**. Cả hai expand-only ⇒ an toàn với DB đang chạy |
 | A2 | **Commit + push** | Backend → frontend → repo workspace (con trỏ submodule). Subrepo push trước, root sau |
-| A3 | **Cài Playwright ở máy dev** | `npx playwright install` — E2E hiện không chạy được (`chrome-headless-shell` chưa có) |
+| A3 | ~~Cài Playwright ở máy dev~~ **XONG 2026-07-26** | `npx playwright install chromium` đã chạy; cả 6 spec E2E hiện có đều pass |
 | A4 | Thêm E2E cho luồng "Đồng bộ lại" | Chưa có spec nào mock `POST /connections/:id/sync` (202 + các mã lỗi) |
 | A5 | Kiểm thật trên môi trường chạy | Sau khi deploy: bấm kết nối bài mới → xem có đồng bộ ngay không; bấm "Đồng bộ lại"; kiểm 2 kết nối cũ có tự hiện thông tin bài viết sau vòng sync kế tiếp không |
-| A6 | **Commit + push phần giao diện E2** | E0–E1 đã commit (FE `78369d5`, root `f98eabc`). **E2 xong code, chưa commit** — `review-radar-frontend/` trước → rồi con trỏ submodule ở root. Xem [E2](#e2-đợt-2--xong-2026-07-26-chưa-commit) |
+| A6 | ~~Commit + push phần giao diện E2~~ **XONG 2026-07-26** | FE `b4c4a57` + `ddda363`, root theo sau. E0–E1 đã commit trước đó (FE `78369d5`, root `f98eabc`) |
 | A7 | **Chạy `frontend-reviewer` soát E0–E2** | Cả ba đợt làm **trực tiếp từ phiên root**, KHÔNG qua `frontend-agent` ⇒ đã bỏ qua bước reviewer mà `CLAUDE.md` yêu cầu. Reviewer chỉ đọc, xuất `review_output/REVIEW-frontend-<ngày>.html` |
 | A8 | **Chốt quy trình agent cho các đợt sau** | Đang có hai chỉ dẫn ngược nhau: `CLAUDE.md` bảo định tuyến code qua builder agent; cấu hình phiên bảo không spawn agent trừ khi user yêu cầu. **Chủ dự án chưa chốt** — E2 vẫn làm thẳng từ phiên root như E0/E1 |
 
@@ -217,7 +217,7 @@ Hai thay đổi có chủ ý, đừng "sửa lại": (1) ô KPI *Đánh giá x�
 trung bình* — phần cần hành động của nó đã lên ActionBar và chính xác hơn (chỉ đếm review
 xấu **chưa trả lời**); (2) điểm TB bị gỡ khỏi header khối *Phân bố sao* để không trùng ô KPI.
 
-### E2. Đợt 2 — **XONG 2026-07-26, chưa commit**
+### E2. Đợt 2 — **XONG 2026-07-26** (FE `b4c4a57` + `ddda363`)
 
 Nâng cấp khối nội dung trang Tổng quan (không đụng backend). Bốn phần đều đã làm:
 
@@ -245,6 +245,20 @@ Hai việc làm kèm để khối E2d không nói sai số:
    `/billing` đã chuyển sang dùng hook này thay cho `useQuery` thẳng.
 2. `reply-panel.tsx` invalidate `["billing","usage"]` sau khi **tạo nháp** (chỉ tạo nháp ăn
    hạn mức; lưu/đăng thì không) ⇒ số lượt còn lại cập nhật ngay.
+
+**Soi thử trên browser (Playwright + mock offline, 1440 & 390) đã bắt 3 lỗi, đã sửa ở FE
+`ddda363`** — đáng nhớ vì hai cái đầu là bẫy chung của trang này:
+
+1. `?open=<id>` không mở đúng review (pane vẫn tự chọn review đầu danh sách). Hai nguyên
+   nhân chồng nhau: `useSearchParams()` **có thể trả rỗng ở lần render đầu** (page nằm
+   trong `<Suspense>`) nên `useState(openParam)` mãi là null; và **StrictMode chạy effect
+   hai lượt** nên mọi cách "ghim bằng effect" đều bị effect khác xoá ở lượt hai (ref kiểu
+   "bỏ qua lần đầu" chỉ chặn được lượt một). Cách đúng: **lấy URL làm nguồn duy nhất** —
+   `openedId = openParam ?? selectedId`, thắng ngay ở tầng render, không phụ thuộc thứ tự
+   effect. `closeMobileDetail` cũng phải xoá `?open=`, còn key đó thì pane không đóng được.
+2. Grid Tổng quan thiếu `items-start`: mặc định `stretch` kéo card "Đánh giá gần đây" cao
+   bằng cột phải — cột phải giờ có 3 card nên đáy card trái trống một khoảng lớn.
+3. `AiQuotaCard` để chữ amber trong khi thanh đã đỏ (≥90%) — hai thứ nói hai mức độ khác nhau.
 
 File mới: `hooks/use-billing-usage.ts`, `components/dashboard/ai-quota-card.tsx`.
 File sửa: `app/(dashboard)/dashboard/page.tsx`, `app/(dashboard)/reviews/page.tsx`,
