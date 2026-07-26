@@ -16,9 +16,9 @@ nghiên cứu tính năng mới **dựa trên code hiện có**, và đợt thi�
 | A4 | Thêm E2E cho luồng "Đồng bộ lại" | Chưa có spec nào mock `POST /connections/:id/sync` (202 + các mã lỗi) |
 | A5 | Kiểm thật trên môi trường chạy | Sau khi deploy: bấm kết nối bài mới → xem có đồng bộ ngay không; bấm "Đồng bộ lại"; kiểm 2 kết nối cũ có tự hiện thông tin bài viết sau vòng sync kế tiếp không |
 | A6 | ~~Commit + push phần giao diện E0–E4~~ **XONG 2026-07-26** | **Cả loạt E đã xong**: FE tới `63bed19`, BE `a11f44e`, root theo sau từng bước. Còn lại: A7 (reviewer soát cả loạt) |
-| A9 | **Đổi `.env` backend sang staging** (chỉ chủ dự án làm được) | `.env` hiện trỏ **cùng endpoint Neon với runtime** (`app_user` qua pooler + `neondb_owner` direct) ⇒ đang là production. Luật mới ở `DEPLOY.md` mục "Chuỗi kết nối" yêu cầu `.env` chỉ trỏ local/staging; lấy chuỗi nhánh staging từ Neon rồi thay vào. Chốt an toàn đã có ở tầng script (`verify:rls` tự chặn), nhưng `prisma migrate dev` thì **không** ai chặn được |
 | A7 | **Chạy `frontend-reviewer` soát cả loạt E** | **Chủ dự án đã chốt 2026-07-26: review MỘT LẦN sau khi xong hết các đợt E**, không soát từng đợt. Các đợt làm trực tiếp từ phiên root, không qua `frontend-agent`. Reviewer chỉ đọc, xuất `review_output/REVIEW-frontend-<ngày>.html` |
 | A8 | **Chốt quy trình agent cho các đợt sau** | Đang có hai chỉ dẫn ngược nhau: `CLAUDE.md` bảo định tuyến code qua builder agent; cấu hình phiên bảo không spawn agent trừ khi user yêu cầu. **Chủ dự án chưa chốt** — E2 vẫn làm thẳng từ phiên root như E0/E1 |
+| A9 | **Đổi `.env` backend sang staging** (chỉ chủ dự án làm được) | `.env` hiện trỏ **cùng endpoint Neon với runtime** (`app_user` qua pooler + `neondb_owner` direct) ⇒ đang là production. Luật mới ở `DEPLOY.md` mục "Chuỗi kết nối" yêu cầu `.env` chỉ trỏ local/staging; lấy chuỗi nhánh staging từ Neon rồi thay vào. Chốt an toàn đã có ở tầng script (`verify:rls` tự chặn), nhưng `prisma migrate dev` thì **không** ai chặn được |
 
 ---
 
