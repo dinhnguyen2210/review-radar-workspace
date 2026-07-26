@@ -15,7 +15,7 @@ nghiên cứu tính năng mới **dựa trên code hiện có**, và đợt thi�
 | A3 | ~~Cài Playwright ở máy dev~~ **XONG 2026-07-26** | `npx playwright install chromium` đã chạy; cả 6 spec E2E hiện có đều pass |
 | A4 | Thêm E2E cho luồng "Đồng bộ lại" | Chưa có spec nào mock `POST /connections/:id/sync` (202 + các mã lỗi) |
 | A5 | Kiểm thật trên môi trường chạy | Sau khi deploy: bấm kết nối bài mới → xem có đồng bộ ngay không; bấm "Đồng bộ lại"; kiểm 2 kết nối cũ có tự hiện thông tin bài viết sau vòng sync kế tiếp không |
-| A6 | ~~Commit + push phần giao diện E2~~ **XONG 2026-07-26** | FE `b4c4a57` + `ddda363`, root theo sau. E0–E1 đã commit trước đó (FE `78369d5`, root `f98eabc`) |
+| A6 | ~~Commit + push phần giao diện E0–E3~~ **XONG 2026-07-26** | FE tới `44a69f6`, root theo sau từng bước. Còn lại của loạt E: **chỉ E4** (cần backend) |
 | A7 | **Chạy `frontend-reviewer` soát cả loạt E** | **Chủ dự án đã chốt 2026-07-26: review MỘT LẦN sau khi xong hết các đợt E**, không soát từng đợt. Các đợt làm trực tiếp từ phiên root, không qua `frontend-agent`. Reviewer chỉ đọc, xuất `review_output/REVIEW-frontend-<ngày>.html` |
 | A8 | **Chốt quy trình agent cho các đợt sau** | Đang có hai chỉ dẫn ngược nhau: `CLAUDE.md` bảo định tuyến code qua builder agent; cấu hình phiên bảo không spawn agent trừ khi user yêu cầu. **Chủ dự án chưa chốt** — E2 vẫn làm thẳng từ phiên root như E0/E1 |
 
@@ -269,15 +269,30 @@ File sửa: `app/(dashboard)/dashboard/page.tsx`, `app/(dashboard)/reviews/page.
 `i18n/vi.json` + `i18n/en.json` (thêm 15 key), `e2e/helpers/fixtures.ts` +
 `e2e/login.spec.ts` (mock `GET /billing/usage` cho test render dashboard).
 
-### E3. Đợt 3 — khối Xu hướng (không đụng backend)
+### E3. Đợt 3 — **XONG 2026-07-26** (FE `44a69f6`)
 
-- Cột chồng: phần dưới = `weeklyTrend[].bad` (đỏ), phần trên = phần còn lại. Hiện chart chỉ
-  dùng một phần dữ liệu đã có.
-- Tab đổi chỉ số: **Số lượng** / **Điểm trung bình** (`avgRating` đang không được vẽ).
-- Cột tuần cuối vẽ nhạt/gạch chéo + chú thích "tuần này chưa kết thúc".
-- Ẩn hẳn khối khi có **dưới 4 tuần** dữ liệu (12 cột với 9 cột rỗng trông như lỗi) và ẩn
-  dưới breakpoint `sm` (chart 12 cột trên màn 360px vô nghĩa).
-- Giảm chiều cao 256px → ~180px.
+Khối Xu hướng, không đụng backend. **Hai mục trong kế hoạch cũ đã lạc hậu**: cột chồng
+`bad` (đỏ) và line `avgRating` *đã được vẽ từ đợt 1* — đừng "làm lại". Phần thực làm:
+
+- **Tab chỉ số**: *Số lượng* (cột stacked) / *Điểm TB* (line). Trước đây vẽ cả hai cùng lúc
+  với 2 trục Y trái/phải — hai thang đo trên cùng một khung 12 cột rất dễ đọc sai (cột cao
+  ≠ điểm cao). Chú giải, `aria-label` và trục Y đổi theo chế độ; chú giải chỉ liệt kê chuỗi
+  đang thực sự được vẽ.
+- **Cột tuần cuối vẽ mờ** (`fillOpacity` 0.4 qua `<Cell>`) + chú thích **riêng theo chỉ số**:
+  số đếm bị *thấp giả*, còn điểm TB chỉ *nhiễu hơn* (ít mẫu) — và line không mờ nên nói
+  "vẽ mờ" ở chế độ đó là nói sai.
+- **Ẩn hẳn khối** khi **dưới 4 tuần có review** (12 cột với 9 cột rỗng trông như lỗi, mà cũng
+  không có xu hướng nào để đọc) và **ẩn dưới breakpoint `sm`**. Empty state cũ bỏ ⇒ đã xoá
+  key `dashboard.trendEmpty`.
+- Chiều cao 256px → **180px** (kể cả skeleton của `next/dynamic`).
+- i18n: +6 key, −1 key. Parity vi/en 997 key mỗi bên.
+
+**Hai bẫy đã trả giá để biết — nhớ khi sửa chart:**
+
+| | |
+|---|---|
+| **recharts + Fragment** | recharts quét children **trực tiếp** của `ComposedChart` để dựng series ⇒ bọc `<Bar>` trong `<>…</>` làm **mất sạch cột**, mà trục vẫn vẽ bình thường nên rất dễ tưởng lỗi dữ liệu. Mỗi series phải là một nhánh điều kiện riêng |
+| **Ảnh chụp chart bị rỗng** | Playwright `screenshot({ fullPage: true })` **resize viewport** ⇒ `ResponsiveContainer` vẽ lại, animation chạy lại từ 0 ⇒ ảnh ra chart rỗng dù DOM có cột thật. Chụp riêng element chart (`div[role="img"]`), đừng fullPage |
 
 ### E4. Đợt 4 — **CẦN BACKEND**, mở khoá delta cho 2 KPI còn lại
 
