@@ -16,7 +16,7 @@ nghiên cứu tính năng mới **dựa trên code hiện có**, và đợt thi�
 | A4 | Thêm E2E cho luồng "Đồng bộ lại" | Chưa có spec nào mock `POST /connections/:id/sync` (202 + các mã lỗi) |
 | A5 | Kiểm thật trên môi trường chạy | Sau khi deploy: bấm kết nối bài mới → xem có đồng bộ ngay không; bấm "Đồng bộ lại"; kiểm 2 kết nối cũ có tự hiện thông tin bài viết sau vòng sync kế tiếp không |
 | A6 | ~~Commit + push phần giao diện E2~~ **XONG 2026-07-26** | FE `b4c4a57` + `ddda363`, root theo sau. E0–E1 đã commit trước đó (FE `78369d5`, root `f98eabc`) |
-| A7 | **Chạy `frontend-reviewer` soát E0–E2** | Cả ba đợt làm **trực tiếp từ phiên root**, KHÔNG qua `frontend-agent` ⇒ đã bỏ qua bước reviewer mà `CLAUDE.md` yêu cầu. Reviewer chỉ đọc, xuất `review_output/REVIEW-frontend-<ngày>.html` |
+| A7 | **Chạy `frontend-reviewer` soát cả loạt E** | **Chủ dự án đã chốt 2026-07-26: review MỘT LẦN sau khi xong hết các đợt E**, không soát từng đợt. Các đợt làm trực tiếp từ phiên root, không qua `frontend-agent`. Reviewer chỉ đọc, xuất `review_output/REVIEW-frontend-<ngày>.html` |
 | A8 | **Chốt quy trình agent cho các đợt sau** | Đang có hai chỉ dẫn ngược nhau: `CLAUDE.md` bảo định tuyến code qua builder agent; cấu hình phiên bảo không spawn agent trừ khi user yêu cầu. **Chủ dự án chưa chốt** — E2 vẫn làm thẳng từ phiên root như E0/E1 |
 
 ---
@@ -237,7 +237,10 @@ Nâng cấp khối nội dung trang Tổng quan (không đụng backend). Bốn 
   `GET /billing/usage`, ngưỡng màu **giống panel ở `/billing`** (≥70% amber, ≥90% đỏ),
   link nâng gói chỉ hiện từ 70%. `aiQuotaLimit` null/0 ⇒ "không giới hạn"; lỗi API ⇒ ẩn
   hẳn khối (không dựng thêm error state trên trang Tổng quan).
-  **Promo card cứng ở cuối sidebar vẫn còn** — bỏ nó là quyết định của chủ dự án, chưa làm.
+  **Promo card cứng ở cuối sidebar đã bị BỎ HẲN** (chủ dự án chốt 2026-07-26, FE `6590cf4`):
+  nó là quảng cáo tĩnh, hiện với mọi user trên mọi trang — kể cả người đã ở gói Pro/Business
+  và cả khi hạn mức còn nguyên. Việc nhắc nâng gói giờ chỉ còn ở khối này (có căn cứ) và ở
+  mục "Gói & hạn mức" trong nav chính. Đã xoá kèm 3 key `nav.promo*` ở cả hai file i18n.
 
 Hai việc làm kèm để khối E2d không nói sai số:
 
