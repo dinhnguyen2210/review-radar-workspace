@@ -9,6 +9,12 @@ PostgreSQL (Neon). Prisma dùng hai chuỗi kết nối:
   (**NOBYPASSRLS** — bắt buộc, xem §5).
 - `DIRECT_URL` — **migration**, kết nối trực tiếp bằng role owner.
 
+> ⚠️ **`.env` trên máy dev chỉ được trỏ local/staging** (luật 2026-07-26). Chuỗi production
+> chỉ sống ở env của Railway và **truyền inline** cho đúng lệnh `npm run prisma:deploy`. Lý do:
+> `npm run prisma:migrate` là `prisma migrate dev` (đề nghị **RESET** DB khi có drift) và
+> `npm run verify:rls` (**ghi rồi xoá** dữ liệu seed) đều đọc `.env`. Chi tiết + lệnh mẫu:
+> `review-radar-backend/DEPLOY.md` mục "Chuỗi kết nối".
+
 ## 1. Sơ đồ quan hệ
 
 ```mermaid

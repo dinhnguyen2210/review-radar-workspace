@@ -24,7 +24,7 @@ Danh sách đầy đủ trong `review-radar-backend/.env.example`.
 
 | Nhóm | Biến |
 |---|---|
-| CSDL | `DATABASE_URL` (runtime, role `app_user`), `DIRECT_URL` (migration, role owner) |
+| CSDL | `DATABASE_URL` (runtime, role `app_user`), `DIRECT_URL` (migration, role owner). **Luật 2026-07-26: `.env` trên máy dev chỉ trỏ local/staging** — chuỗi production chỉ nằm ở env Railway và **truyền inline** cho `npm run prisma:deploy`; xem `review-radar-backend/DEPLOY.md` mục "Chuỗi kết nối" |
 | Queue | `REDIS_URL` (`rediss://` tự bật TLS), `SYNC_CRON` (mặc định `*/15 * * * *`) |
 | Auth | `JWT_SECRET`, `JWT_EXPIRES_IN`, `REFRESH_TOKEN_TTL_DAYS`, `APP_URL` |
 | Mã hoá | `ENCRYPTION_KEY` — **đúng 32 byte** |
