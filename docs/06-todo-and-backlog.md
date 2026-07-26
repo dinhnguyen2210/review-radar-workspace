@@ -2,7 +2,7 @@
 
 Cập nhật **2026-07-26**. Chia làm bốn phần: việc đang dở ngay bây giờ, nợ kỹ thuật,
 nghiên cứu tính năng mới **dựa trên code hiện có**, và đợt thiết kế lại giao diện app
-đang chạy ([mục E](#e-thiết-kế-lại-giao-diện-app--đang-chạy)).
+([mục E](#e-thiết-kế-lại-giao-diện-app--xong-cả-5-đợt-e0e4-2026-07-26) — đã xong cả 5 đợt).
 
 ---
 
@@ -15,7 +15,7 @@ nghiên cứu tính năng mới **dựa trên code hiện có**, và đợt thi�
 | A3 | ~~Cài Playwright ở máy dev~~ **XONG 2026-07-26** | `npx playwright install chromium` đã chạy; cả 6 spec E2E hiện có đều pass |
 | A4 | Thêm E2E cho luồng "Đồng bộ lại" | Chưa có spec nào mock `POST /connections/:id/sync` (202 + các mã lỗi) |
 | A5 | Kiểm thật trên môi trường chạy | Sau khi deploy: bấm kết nối bài mới → xem có đồng bộ ngay không; bấm "Đồng bộ lại"; kiểm 2 kết nối cũ có tự hiện thông tin bài viết sau vòng sync kế tiếp không |
-| A6 | ~~Commit + push phần giao diện E0–E3~~ **XONG 2026-07-26** | FE tới `44a69f6`, root theo sau từng bước. Còn lại của loạt E: **chỉ E4** (cần backend) |
+| A6 | ~~Commit + push phần giao diện E0–E4~~ **XONG 2026-07-26** | **Cả loạt E đã xong**: FE tới `63bed19`, BE `a11f44e`, root theo sau từng bước. Còn lại: A7 (reviewer soát cả loạt) |
 | A7 | **Chạy `frontend-reviewer` soát cả loạt E** | **Chủ dự án đã chốt 2026-07-26: review MỘT LẦN sau khi xong hết các đợt E**, không soát từng đợt. Các đợt làm trực tiếp từ phiên root, không qua `frontend-agent`. Reviewer chỉ đọc, xuất `review_output/REVIEW-frontend-<ngày>.html` |
 | A8 | **Chốt quy trình agent cho các đợt sau** | Đang có hai chỉ dẫn ngược nhau: `CLAUDE.md` bảo định tuyến code qua builder agent; cấu hình phiên bảo không spawn agent trừ khi user yêu cầu. **Chủ dự án chưa chốt** — E2 vẫn làm thẳng từ phiên root như E0/E1 |
 
@@ -183,7 +183,7 @@ Khi có khách thật:                 C11, B5 (audit log), B6 (thanh toán)
 
 ---
 
-## E. Thiết kế lại giao diện app — đang chạy
+## E. Thiết kế lại giao diện app — **XONG cả 5 đợt (E0–E4) 2026-07-26**
 
 Bắt đầu 2026-07-25 từ góp ý của chủ dự án về thanh header. Chỉ đụng
 `review-radar-frontend/`; E4 là phần duy nhất cần backend.
@@ -294,22 +294,31 @@ Khối Xu hướng, không đụng backend. **Hai mục trong kế hoạch cũ �
 | **recharts + Fragment** | recharts quét children **trực tiếp** của `ComposedChart` để dựng series ⇒ bọc `<Bar>` trong `<>…</>` làm **mất sạch cột**, mà trục vẫn vẽ bình thường nên rất dễ tưởng lỗi dữ liệu. Mỗi series phải là một nhánh điều kiện riêng |
 | **Ảnh chụp chart bị rỗng** | Playwright `screenshot({ fullPage: true })` **resize viewport** ⇒ `ResponsiveContainer` vẽ lại, animation chạy lại từ 0 ⇒ ảnh ra chart rỗng dù DOM có cột thật. Chụp riêng element chart (`div[role="img"]`), đừng fullPage |
 
-### E4. Đợt 4 — **CẦN BACKEND**, mở khoá delta cho 2 KPI còn lại
+### E4. Đợt 4 — **XONG 2026-07-26** (BE `a11f44e` + FE `63bed19`)
 
-Hiện chỉ *Tổng đánh giá* và *Điểm trung bình* có so sánh tuần (lấy từ `weeklyTrend`).
-*Chưa trả lời* và *Tỉ lệ phản hồi* không có, vì `WeeklyTrendItem` thiếu số đã trả lời.
+Đợt duy nhất cần backend. Trước đó chỉ *Tổng đánh giá* và *Điểm trung bình* có so sánh tuần.
 
-1. Thêm `answered` vào `WeeklyTrendItem` (bắt buộc) — `dashboard/weekly-trend.util.ts`.
-2. *(tuỳ chọn)* Thêm `unansweredBad` vào `DashboardStatsResponse` ⇒ bỏ được request phụ
-   `/reviews?badOnly=true&status=unanswered&pageSize=1` mà `use-bad-unanswered-count.ts`
-   đang dùng.
-3. Cập nhật `docs/CONTRACT-API.md` **trong cùng thay đổi**, rồi chạy trọn quy trình sync:
-   BE `npm run openapi:gen` → commit `openapi.json` → copy sang FE root → FE
-   `npm run types:gen` → commit cả `openapi.json` lẫn `src/types/api.gen.ts`. Hai commit,
-   hai repo, subrepo push trước.
-4. FE: bỏ dòng bối cảnh tạm ở hai ô đó, thay bằng `<WeekDelta>`. **Lưu ý chiều màu**: với
-   *Chưa trả lời*, tăng là **xấu** — `WeekDelta` hiện mặc định tăng = tốt, phải thêm prop
-   đảo chiều.
+1. **BE**: `WeeklyTrendItem` thêm **`answered` VÀ `unanswered`** (không chỉ `answered` như kế
+   hoạch ban đầu). Lý do: `status` có **ba** giá trị nên `total - answered` sẽ gộp cả review
+   `ignored` thành "chưa trả lời" — để FE tự trừ là để FE nói sai số. `'ignored'` cố tình không
+   vào ô nào. **Ý nghĩa**: đếm theo *trạng thái hiện tại* của review có `reviewedAt` trong tuần
+   đó, KHÔNG phải "được trả lời trong tuần đó".
+2. **BE**: thêm `unansweredBad` vào `DashboardStatsResponse` (`rating <= 2` **và**
+   `status=unanswered`, đúng điều kiện của `GET /reviews?badOnly=true&status=unanswered`). FE
+   **đã xoá** hook `use-bad-unanswered-count` ⇒ bớt một request mỗi 60s. Đã kiểm trong browser:
+   không còn request nào chứa `badOnly` trên trang Tổng quan.
+3. `docs/CONTRACT-API.md` §5.1 cập nhật trong cùng thay đổi; chạy trọn quy trình sync
+   (BE `openapi:gen` → copy sang FE root → `types:gen`). Typecheck của FE **đã bắt** fixture E2E
+   thiếu field mới — đúng tác dụng của types sinh tự động.
+4. **FE**: `WeekDelta` thêm prop `higherIsBetter` (mặc định `true`); ô *Chưa trả lời* truyền
+   `false` ⇒ mũi tên vẫn chỉ đúng chiều, chỉ **màu** đảo lại (tăng = đỏ). Đã xác nhận bằng
+   `getComputedStyle`: tăng → `rgb(225,29,72)` = rose-600. Ô *Chưa trả lời* vẫn giữ câu "đã trả
+   lời hết" khi bằng 0 — câu đó giá trị hơn mọi mũi tên.
+
+**Một chỗ lệch mẫu số phải biết**: delta của *Tỉ lệ phản hồi* tính
+`answered / (answered + unanswered)` của tuần (loại `ignored`), còn con số lớn do BE tính trên
+**tổng review CÓ rating**. Hai mẫu số khác nhau ⇒ dòng delta chỉ để đọc **chiều** của tuần,
+đừng đem khớp từng phần trăm với số lớn. (Đã ghi comment tại chỗ trong `dashboard/page.tsx`.)
 
 ### Ràng buộc kỹ thuật phải nhớ khi làm tiếp
 
