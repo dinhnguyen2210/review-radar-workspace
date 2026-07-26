@@ -10,7 +10,7 @@ nghiên cứu tính năng mới **dựa trên code hiện có**, và đợt thi�
 
 | # | Việc | Ghi chú |
 |---|---|---|
-| A1 | **Áp 2 migration lên production** | `20260724090000_add_facebook_post_meta`, `20260724093000_add_review_connection_index`. Chạy `npx prisma migrate deploy` với `DIRECT_URL` **từ máy dev/CI, TRƯỚC khi deploy code**. Cả hai expand-only ⇒ an toàn với DB đang chạy |
+| A1 | **Áp 2 migration lên production** | `20260724090000_add_facebook_post_meta`, `20260724093000_add_review_connection_index`. Chạy `npm run prisma:deploy` **từ máy dev/CI, TRƯỚC khi deploy code**, với `DIRECT_URL` production **truyền inline** (`.env` theo luật A9 chỉ trỏ staging) — lệnh mẫu ở `DEPLOY.md` mục "Chuỗi kết nối". Cả hai expand-only ⇒ an toàn với DB đang chạy |
 | A2 | **Commit + push** | Backend → frontend → repo workspace (con trỏ submodule). Subrepo push trước, root sau |
 | A3 | ~~Cài Playwright ở máy dev~~ **XONG 2026-07-26** | `npx playwright install chromium` đã chạy; cả 6 spec E2E hiện có đều pass |
 | A4 | Thêm E2E cho luồng "Đồng bộ lại" | Chưa có spec nào mock `POST /connections/:id/sync` (202 + các mã lỗi) |
