@@ -1,6 +1,6 @@
 # 06 — Việc cần làm và hướng phát triển
 
-Cập nhật **2026-07-25**. Chia làm bốn phần: việc đang dở ngay bây giờ, nợ kỹ thuật,
+Cập nhật **2026-07-26**. Chia làm bốn phần: việc đang dở ngay bây giờ, nợ kỹ thuật,
 nghiên cứu tính năng mới **dựa trên code hiện có**, và đợt thiết kế lại giao diện app
 đang chạy ([mục E](#e-thiết-kế-lại-giao-diện-app--đang-chạy)).
 
@@ -15,9 +15,9 @@ nghiên cứu tính năng mới **dựa trên code hiện có**, và đợt thi�
 | A3 | **Cài Playwright ở máy dev** | `npx playwright install` — E2E hiện không chạy được (`chrome-headless-shell` chưa có) |
 | A4 | Thêm E2E cho luồng "Đồng bộ lại" | Chưa có spec nào mock `POST /connections/:id/sync` (202 + các mã lỗi) |
 | A5 | Kiểm thật trên môi trường chạy | Sau khi deploy: bấm kết nối bài mới → xem có đồng bộ ngay không; bấm "Đồng bộ lại"; kiểm 2 kết nối cũ có tự hiện thông tin bài viết sau vòng sync kế tiếp không |
-| A6 | **Commit + push phần giao diện E0–E1** | Đã xong code, **chưa commit**. `review-radar-frontend/` trước → rồi con trỏ submodule ở root. Xem [E0](#e0-header-app--xong-2026-07-25-chưa-commit), [E1](#e1-đợt-1--xong-2026-07-25-chưa-commit) |
-| A7 | **Chạy `frontend-reviewer` soát E0–E1** | Hai đợt này làm **trực tiếp từ phiên root**, KHÔNG qua `frontend-agent` ⇒ đã bỏ qua bước reviewer mà `CLAUDE.md` yêu cầu. Reviewer chỉ đọc, xuất `review_output/REVIEW-frontend-<ngày>.html` |
-| A8 | **Chốt quy trình agent cho các đợt sau** | Đang có hai chỉ dẫn ngược nhau: `CLAUDE.md` bảo định tuyến code qua builder agent; cấu hình phiên bảo không spawn agent trừ khi user yêu cầu. **Chủ dự án chưa chốt** — hỏi trước khi bắt đầu E2 |
+| A6 | **Commit + push phần giao diện E2** | E0–E1 đã commit (FE `78369d5`, root `f98eabc`). **E2 xong code, chưa commit** — `review-radar-frontend/` trước → rồi con trỏ submodule ở root. Xem [E2](#e2-đợt-2--xong-2026-07-26-chưa-commit) |
+| A7 | **Chạy `frontend-reviewer` soát E0–E2** | Cả ba đợt làm **trực tiếp từ phiên root**, KHÔNG qua `frontend-agent` ⇒ đã bỏ qua bước reviewer mà `CLAUDE.md` yêu cầu. Reviewer chỉ đọc, xuất `review_output/REVIEW-frontend-<ngày>.html` |
+| A8 | **Chốt quy trình agent cho các đợt sau** | Đang có hai chỉ dẫn ngược nhau: `CLAUDE.md` bảo định tuyến code qua builder agent; cấu hình phiên bảo không spawn agent trừ khi user yêu cầu. **Chủ dự án chưa chốt** — E2 vẫn làm thẳng từ phiên root như E0/E1 |
 
 ---
 
@@ -192,7 +192,7 @@ Bắt đầu 2026-07-25 từ góp ý của chủ dự án về thanh header. Ch�
 giảm dần → *việc phải làm* → *chỉ số* → *đang diễn ra* → *bối cảnh dài hạn*. Và:
 **tránh mọi sự lặp lại** (một thông tin chỉ xuất hiện đúng một chỗ).
 
-### E0. Header app — **XONG 2026-07-25, chưa commit**
+### E0. Header app — **XONG 2026-07-25** (FE `0072dc6`)
 
 Bỏ `<h1>` tiêu đề trang khỏi topbar (trùng với `<h1>` mỗi page tự render); trái để trống
 từ `lg` (sidebar đã có logo), dưới `lg` hiện thương hiệu; phải gom nhóm ngôn ngữ + avatar;
@@ -203,7 +203,7 @@ File: `components/layout/topbar.tsx`, `components/layout/nav.ts` (xoá bảng `T
 `components/language-switcher.tsx` (thêm prop `compact`), `i18n/config.ts`
 (`LOCALE_SHORT_LABELS`), `components/dashboard/onboarding-hero.tsx`.
 
-### E1. Đợt 1 — **XONG 2026-07-25, chưa commit**
+### E1. Đợt 1 — **XONG 2026-07-25** (FE `78369d5`)
 
 Thanh việc cần làm + KPI có phân cấp + khối Sức khoẻ kênh + sắp lại thứ tự trang Tổng quan.
 
@@ -217,19 +217,40 @@ Hai thay đổi có chủ ý, đừng "sửa lại": (1) ô KPI *Đánh giá x�
 trung bình* — phần cần hành động của nó đã lên ActionBar và chính xác hơn (chỉ đếm review
 xấu **chưa trả lời**); (2) điểm TB bị gỡ khỏi header khối *Phân bố sao* để không trùng ô KPI.
 
-### E2. Đợt 2 — nâng cấp khối nội dung (không đụng backend)
+### E2. Đợt 2 — **XONG 2026-07-26, chưa commit**
 
-- **E2a. Tab lọc nhanh trong "Đánh giá gần đây"**: `Tất cả | Chưa trả lời | Xấu`, lọc ngay
-  trong card, không phải rời trang. `DashboardStats.recentReviews` không nhận filter ⇒ lọc
-  phía client trên mảng đã có, hoặc gọi `listReviews` riêng nếu muốn số đúng tuyệt đối.
-- **E2b. Nút "Trả lời" trên từng dòng** → dẫn sang `/reviews` và mở đúng review đó. Trang
-  `/reviews` đã đọc filter từ URL search params; **kiểm xem có tham số mở sẵn một review
-  chưa** — nếu chưa thì thêm (ví dụ `?open=<id>`), đó là phần việc chính của E2b.
-- **E2c. Phân bố sao bấm được**: mỗi hàng sao → `/reviews?rating=<n>` (BE đã hỗ trợ tham số
-  `rating`). Hàng có `count = 0` thì không cho bấm.
+Nâng cấp khối nội dung trang Tổng quan (không đụng backend). Bốn phần đều đã làm:
+
+- **E2a. Tab lọc nhanh trong "Đánh giá gần đây"**: `Tất cả | Chưa trả lời | Xấu`, lọc
+  client-side trên `DashboardStats.recentReviews` (10 review mới nhất) ⇒ **không thêm
+  request**. Cố tình **KHÔNG hiện số đếm trên tab**: con số trong phạm vi 10 review này
+  sẽ lệch với KPI/ActionBar (đếm toàn org) và làm người đọc hiểu sai. Tab "Xấu" =
+  `rating ≤ 2` và bỏ qua `rating: null` (bình luận Facebook) — đúng như `badOnly` của BE.
+- **E2b. Nút "Trả lời"/"Xem" trên từng dòng** → `/reviews?open=<id>`. Tham số `open` là
+  **mới**, đã thêm vào `/reviews`: id từ URL được **ghim** (`pinnedId`) để effect "tự chọn
+  review đầu tiên" không đè lên — review đó có thể không nằm trong trang danh sách hiện
+  tại. `open` bị xoá khỏi URL khi user tự chọn review khác hoặc đổi bộ lọc (một lần dùng).
+  Nhãn "Xem" thay cho "Trả lời" khi review đã trả lời/đã bỏ qua.
+- **E2c. Phân bố sao bấm được**: mỗi hàng sao → `/reviews?rating=<n>`; hàng `count = 0`
+  render bằng `<div>` (không bấm được, không vào focus order).
 - **E2d. Khối "Hạn mức AI"** ở cột phải, dưới Phân bố sao: thanh tiến trình từ
-  `GET /billing/usage` (`aiQuotaLimit`, `remaining`). Sắp hết → amber + link `/billing`.
-  Đây là chỗ nhắc nâng gói tự nhiên hơn hẳn promo card cứng ở cuối sidebar.
+  `GET /billing/usage`, ngưỡng màu **giống panel ở `/billing`** (≥70% amber, ≥90% đỏ),
+  link nâng gói chỉ hiện từ 70%. `aiQuotaLimit` null/0 ⇒ "không giới hạn"; lỗi API ⇒ ẩn
+  hẳn khối (không dựng thêm error state trên trang Tổng quan).
+  **Promo card cứng ở cuối sidebar vẫn còn** — bỏ nó là quyết định của chủ dự án, chưa làm.
+
+Hai việc làm kèm để khối E2d không nói sai số:
+
+1. `hooks/use-billing-usage.ts` giữ query key `["billing","usage"]` duy nhất; trang
+   `/billing` đã chuyển sang dùng hook này thay cho `useQuery` thẳng.
+2. `reply-panel.tsx` invalidate `["billing","usage"]` sau khi **tạo nháp** (chỉ tạo nháp ăn
+   hạn mức; lưu/đăng thì không) ⇒ số lượt còn lại cập nhật ngay.
+
+File mới: `hooks/use-billing-usage.ts`, `components/dashboard/ai-quota-card.tsx`.
+File sửa: `app/(dashboard)/dashboard/page.tsx`, `app/(dashboard)/reviews/page.tsx`,
+`app/(dashboard)/billing/page.tsx`, `components/reviews/reply-panel.tsx`,
+`i18n/vi.json` + `i18n/en.json` (thêm 15 key), `e2e/helpers/fixtures.ts` +
+`e2e/login.spec.ts` (mock `GET /billing/usage` cho test render dashboard).
 
 ### E3. Đợt 3 — khối Xu hướng (không đụng backend)
 
