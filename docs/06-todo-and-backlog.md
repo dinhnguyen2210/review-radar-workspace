@@ -401,8 +401,19 @@ email khoá trông như placeholder, ý nghĩa dot sidebar…) xem bảng 18 m�
     không sửa. **#14** toggle tháng-năm review ghi "khi triển khai thật" ⇒ hoãn. **#18** KPI bấm
     được (P2) — mục chính "Chưa trả lời → hộp thư" đã có nút "Xem hộp thư" sẵn; các KPI khác
     không map filter sạch ⇒ hoãn để tránh bấm-được-lệch-lạc.
-- **Đợt D — "Chăm sóc & giữ chân"**: proof đăng nhập, minh hoạ Hướng dẫn/FAQ, cá nhân hoá
-  tông giọng, tinh chỉnh typography/a11y.
+- **Đợt D — "Chăm sóc & giữ chân"** 🟡 **phần thuần code XONG 2026-08-01** (FE `f3156fd`; đã
+  soi qua `export:screens`):
+  - ✅ **#17 preview tông giọng**: mỗi card tông giọng có **câu ví dụ tĩnh** (i18n) để "nghe thử"
+    trước khi chọn — không gọi AI.
+  - ✅ **3.7 a11y**: `--muted-foreground` L 47%→44% (light) cho chữ phụ đạt WCAG AA ≥4.5:1 kể cả
+    trên nền tinted.
+  - ✅ **#13 (phần code)**: icon 3 lợi ích panel trái login rõ hơn (nền trắng 20% + viền, icon
+    trắng full-opacity) thay vì mờ.
+  - ✅ **#16**: hướng dẫn lấy Chat id Telegram **đã có sẵn** ở Settings — không sửa.
+  - **Còn — cần input của chủ dự án (không bịa)**: **#13** proof số liệu/ảnh mockup panel trái
+    (cần số/asset thật); **#15** ảnh minh hoạ trong Hướng dẫn/FAQ (cần screenshot thật); **#17
+    nâng cao** preview AI thật (gọi sample) + tông giọng tuỳ chỉnh (cần backend — `Org.tone` chỉ
+    `friendly|formal`); **#14** toggle tháng-năm (cần thanh toán thật).
 
 ### F.3. Ràng buộc phải giữ khi làm (đừng để review đè lên quyết định đã chốt)
 
