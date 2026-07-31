@@ -372,8 +372,8 @@ email khoá trông như placeholder, ý nghĩa dot sidebar…) xem bảng 18 m�
 - **Đợt A — "Sửa niềm tin"** ✅ **XONG 2026-07-31** (FE `4fc2f96`): 2 bug code thật ở F.1
   (Stars "No rating"→chip "Bình luận"; hạn mức Free 50→30). Mục "ReviewRadar" là seed data,
   không sửa code.
-- **Đợt B — "Chuẩn hoá hệ thống"** 🟡 **phần lớn XONG 2026-07-31** (FE `471c905`, `ea87be3`,
-  `e920192`):
+- **Đợt B — "Chuẩn hoá hệ thống"** ✅ **XONG 2026-07-31** (FE `471c905`, `ea87be3`,
+  `e920192`, `5c62e7f`; đã soi Playwright 1440 & 390 với mock offline):
   - ✅ **ReviewCard dùng chung** (`components/reviews/review-card.tsx`, variant list/dashboard)
     — Hộp thư + Dashboard hết render trùng lệch; giữ master-detail (chủ dự án chốt: không đổi
     Hộp thư sang feed 1 cột). Kèm **nhấn mạnh review xấu** ≤2 sao (sao đỏ, SPEC §3.2).
@@ -383,8 +383,11 @@ email khoá trông như placeholder, ý nghĩa dot sidebar…) xem bảng 18 m�
     nghĩa "việc cần chú ý"; đồng bộ sidebar↔topbar.
   - ✅ **App shell** (#5): Hướng dẫn/FAQ mở **tab mới** từ app (chủ dự án chốt giữ trang công
     khai dùng kép) + icon ↗ + sr-only. Route không đổi.
-  - ⏳ **Còn lại**: empty state trần trụi ở Dashboard (KPI "Điểm trung bình" hiện "—", "Phân bố
-    sao" toàn 0 — review #3, một phần thuộc Đợt A) — chưa làm.
+  - ✅ **Empty state Dashboard** (#3): KPI "Điểm trung bình" khi chưa có sao hiện "—" **kèm dòng
+    "Chưa có đánh giá có sao"**; "Phân bố sao" khi toàn 0 hiện **câu giải thích** thay 5 thanh 0.
+  - **Đã soi Playwright** (mock offline, 1440 & 390): ReviewCard nhất quán Hộp thư↔Dashboard,
+    review xấu ≤2 sao ra **sao đỏ**, comment Facebook ra chip **"Bình luận"**, hai empty state
+    hiện đúng, nút pricing đúng cấp, sidebar Trợ giúp có icon ↗. Master-detail Hộp thư giữ nguyên.
 - **Đợt C — "Đẩy giá trị & chuyển đổi"**: làm nổi nút AI, tối ưu Đăng nhập & Pricing, KPI bấm
   được thành lối tắt lọc.
 - **Đợt D — "Chăm sóc & giữ chân"**: proof đăng nhập, minh hoạ Hướng dẫn/FAQ, cá nhân hoá
