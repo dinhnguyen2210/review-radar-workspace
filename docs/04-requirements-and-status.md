@@ -1,6 +1,6 @@
 # 04 — Yêu cầu sản phẩm và trạng thái
 
-Cập nhật: **2026-07-24**. Trạng thái phản ánh code thật, không phải kế hoạch.
+Cập nhật: **2026-07-30**. Trạng thái phản ánh code thật, không phải kế hoạch.
 
 Ký hiệu: ✅ xong · 🟡 xong một phần · ⛔ cố ý chưa làm
 
@@ -11,6 +11,11 @@ có nhân sự chuyên chăm sóc đánh giá. Giao diện và mọi nội dung 
 
 Giả định vận hành: **một org = một quán**, một người dùng chính (`role=owner`). Nhiều
 location cho một org là hướng mở rộng, **chưa** làm.
+
+> ℹ️ "Một owner" là **giả định vận hành hiện tại, không phải ràng buộc cứng của schema**.
+> `OrgMember.role` đã có sẵn `owner | manager` và bảng quan hệ người↔quán là nhiều-nhiều —
+> nghĩa là schema **đã sẵn sàng đa thành viên**, chỉ chưa có giao diện mời thành viên (xem
+> C11 trong [06](06-todo-and-backlog.md)). Đừng hiểu "1 owner" là chặn cứng ở tầng dữ liệu.
 
 ## 2. Tính năng F1–F6
 
@@ -23,12 +28,12 @@ location cho một org là hướng mở rộng, **chưa** làm.
 | Không bắt người dùng tự lấy access token / resource name | ✅ |
 | Token mã hoá at-rest (AES-256-GCM) | ✅ |
 | Tạm dừng / bật lại kênh mà không mất token | ✅ |
-| Ngắt kết nối: thu hồi token phía nền tảng + xoá khỏi DB, giữ lịch sử review | ✅ |
+| Ngắt kết nối: thu hồi token + **giữ row ở trạng thái `revoked`** (KHÔNG xoá row Connection — `Review→Connection` là `onDelete: Restrict`), token bị xoá sạch, giữ lịch sử review | ✅ |
 | Thêm bài viết thứ 2+ của Page đã kết nối, không đăng nhập lại | ✅ |
 | Hiển thị **thông tin bài viết** (nội dung rút gọn, ngày đăng, link, số bình luận đã đồng bộ) | ✅ backend · frontend đang làm |
 | Đồng bộ ngay khi vừa kết nối (không chờ cron) | ✅ |
 | Nút "Đồng bộ lại" thủ công | ✅ backend · frontend đang làm |
-| Hiện **lý do** kênh lỗi (`lastErrorMsg`) trên giao diện | ⛔ dữ liệu đã có trong DB, chưa trả ra API — xem [06](06-todo-and-backlog.md) |
+| Hiện **lý do** kênh lỗi trên giao diện | ✅ **2026-07-25** — expose `lastErrorCode` (`SYNC_ERROR_AUTH` \| `SYNC_ERROR_TEMPORARY`), FE dịch theo locale dưới badge "Cần kết nối lại". `lastErrorMsg` (câu VN) vẫn **giữ nội bộ**, KHÔNG expose. Xem C3 trong [06](06-todo-and-backlog.md) |
 
 ### F2 — Hộp thư đánh giá ✅
 
@@ -92,9 +97,9 @@ location cho một org là hướng mở rộng, **chưa** làm.
 | Chịu lỗi tạm thời của nền tảng | ✅ đếm 5 lần liên tiếp mới báo hỏng |
 | Kiểm soát chi phí AI | ✅ hạn mức + model rẻ + ghi log chi phí |
 | CI chạy trên mọi push/PR | ✅ (là **tín hiệu**, không chặn merge — xem [05](05-operations-and-security.md)) |
-| Test tự động backend | ✅ Jest, hiện > 300 test |
+| Test tự động backend | ✅ Jest, hiện > 300 test (**chưa** gồm test RLS — xem dòng dưới) |
 | Test tự động frontend | 🟡 không có unit test; có lint + typecheck + Playwright E2E |
-| Test phủ RLS | ⛔ kiểm thủ công bằng `npm run verify:rls` |
+| Test phủ RLS | 🟡 `npm run verify:rls` thủ công — nay có cả phép kiểm **bất biến** "mọi bảng `orgId` (trừ `OrgMember`) đều RLS+FORCE" (PASS 6/6 staging). Chưa đưa vào CI |
 | Audit log | ⛔ cố ý chưa làm |
 | Thanh toán / subscription | ⛔ cố ý chưa làm, chờ chốt mô hình giá |
 

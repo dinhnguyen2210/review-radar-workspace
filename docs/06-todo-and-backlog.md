@@ -26,8 +26,8 @@ nghiên cứu tính năng mới **dựa trên code hiện có**, và đợt thi�
 
 | # | Việc | Vì sao chưa làm |
 |---|---|---|
-| B1 | `ChannelInterest` chưa bật RLS | Có `orgId` mà chưa bật — **lệch chuẩn, đã biết**, độ nhạy cảm thấp |
-| B2 | Jest chưa phủ RLS | Đang kiểm thủ công bằng `npm run verify:rls` |
+| B1 | ~~`ChannelInterest` chưa bật RLS~~ **XONG 2026-07-31** | Đã bật RLS+FORCE (migration `enable_rls_channel_interest`, finding P1-2). Đưa về đúng chuẩn "có `orgId` ⇒ có RLS"; `verify:rls` nay có bất biến canh việc này (P1-5) |
+| B2 | Jest chưa phủ RLS (đưa `verify:rls` vào CI) | `verify:rls` đã thêm phép kiểm **bất biến** "mọi bảng `orgId` (trừ allowlist `OrgMember`) đều RLS+FORCE" (P1-5) — PASS 6/6 staging. Còn lại: chạy tự động trong CI thay vì tay |
 | B3 | Frontend không có unit test | Chỉ có lint + typecheck + Playwright E2E |
 | B4 | `npm audit` còn lỗ hổng cần nâng major | uuid/googleapis, `@nestjs/schedule`, `@nestjs/core`, Next 15/16 — làm riêng, có kiểm thử |
 | B5 | Không có audit log | Cố ý hoãn |

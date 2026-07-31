@@ -175,14 +175,21 @@ mà không báo lỗi gì (đã từng là bug, xem comment trong schema).
 
 ## 8. Ranh giới FE↔BE và quy trình đồng bộ contract
 
-Contract là **thủ công giữa hai repo** — CI mỗi repo chỉ kiểm artifact của chính nó, không
-repo nào phát hiện được bước copy bị quên. Sau **mọi** thay đổi shape API, làm đủ 4 bước
-trong một lượt:
+Contract là **thủ công giữa hai repo** — CI mỗi repo chỉ kiểm artifact của chính nó. Sau
+**mọi** thay đổi shape API, làm đủ 4 bước trong một lượt:
 
 1. Sửa `review-radar-backend/docs/CONTRACT-API.md`.
 2. Backend: `npm run openapi:gen`, commit `openapi.json`.
 3. **Copy `openapi.json`** từ gốc repo backend sang gốc repo frontend.
 4. Frontend: `npm run types:gen`, commit cả `openapi.json` lẫn `src/types/api.gen.ts`.
+
+**Lưới an toàn cho bước copy (mới):** repo workspace có CI riêng
+`.github/workflows/openapi-sync.yml` + `scripts/check-openapi-sync.sh` **so byte-for-byte**
+hai bản `openapi.json` của hai submodule. Đây là mắt xích duy nhất bắt được **bước 3 bị quên**:
+CI của BE chỉ bảo đảm openapi.json khớp code BE, CI của FE chỉ bảo đảm `api.gen.ts` khớp
+openapi.json ĐÃ COMMIT ở FE — không repo con nào thấy được bản FE bị cũ so với BE. Chạy tay:
+`bash scripts/check-openapi-sync.sh` từ gốc workspace. (CI-as-signal, cần secret
+`WORKSPACE_SUBMODULE_TOKEN` để checkout submodule private — xem đầu file workflow.)
 
 `frontend/src/types/api.gen.ts` **không bao giờ được sửa tay** — backend sở hữu mọi enum
 và mọi shape.

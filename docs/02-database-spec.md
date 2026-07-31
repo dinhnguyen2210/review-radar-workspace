@@ -175,15 +175,20 @@ lên bảng đã có dữ liệu.
 
 ## 5. Row Level Security (RLS)
 
-Bật **RLS + FORCE** trên 5 bảng nhạy cảm: `Connection`, `Review`, `AiUsage`,
-`FacebookAuthSession`, `GoogleAuthSession`.
+Bật **RLS + FORCE** trên 6 bảng nhạy cảm: `Connection`, `Review`, `AiUsage`,
+`FacebookAuthSession`, `GoogleAuthSession`, `ChannelInterest` (bảng cuối bật từ
+2026-07-31, migration `enable_rls_channel_interest` — finding P1-2, đưa về đúng chuẩn
+"có `orgId` ⇒ có RLS").
 
-Cố ý **không** bật:
+Cố ý **không** bật (mỗi ngoại lệ có lý do, và được `verify:rls` canh bằng bất biến bên dưới):
 
 - `Reply` — không có `orgId`; mọi truy cập đã đi qua `review` vốn đã scope theo org.
-- `User` / `Org` / `OrgMember` — luồng login/register phải đọc ghi khi **chưa có** ngữ
-  cảnh org.
-- `ChannelInterest` — có `orgId` mà chưa bật; **lệch chuẩn, đã biết**, độ nhạy cảm thấp.
+- `User` / `Org` — luồng login/register phải đọc ghi khi **chưa có** ngữ cảnh org.
+- `OrgMember` — **bảng bootstrap ngữ cảnh tenant**: `auth.service` đọc nó bằng client
+  KHÔNG ngữ cảnh lúc login (`orgMember.findFirst({ where: { userId } })`) để xác định user
+  thuộc org nào — TRƯỚC khi có `app.current_org_id`. Bật RLS theo `current_org_id` ở đây sẽ
+  fail-closed ⇒ không đọc được membership ⇒ **gãy login** (chicken-and-egg). Đây là ngoại lệ
+  duy nhất trong allowlist của bất biến RLS (`scripts/verify-rls.ts`).
 
 Cách dùng trong code (`PrismaService`):
 
@@ -203,9 +208,12 @@ của Neon (`neondb_owner`) có **BYPASSRLS** ⇒ nối bằng nó là RLS coi n
 - Role runtime `app_user` tạo bằng `scripts/create-app-role.sql` (LOGIN, NOBYPASSRLS,
   grant DML + default privileges).
 - Cấu hình: `DATABASE_URL` = `app_user`, `DIRECT_URL` = owner (cho migration).
-- Kiểm chứng: `npm run verify:rls` — **PASS 5/5 trên staging, lần gần nhất 2026-07-26**
-  (hạ tầng RLS đã áp cho production ngày 2026-07-09). Script tự dọn dữ liệu test và **từ chối
-  chạy** nếu thiếu cờ `RLS_TARGET_IS_THROWAWAY=1`.
+- Kiểm chứng: `npm run verify:rls` — **PASS 6/6 trên staging, lần gần nhất 2026-07-31**
+  (hạ tầng RLS đã áp cho production ngày 2026-07-09). Ngoài 5 phép kiểm cô lập theo dữ liệu,
+  script còn một **phép kiểm bất biến** đọc `pg_catalog`: *mọi bảng có cột `orgId` (trừ
+  allowlist `OrgMember`) đều phải `relrowsecurity` VÀ `relforcerowsecurity`* — tự động bắt
+  mọi bảng `orgId` tương lai bị quên bật RLS (finding P1-5). Script tự dọn dữ liệu test và
+  **từ chối chạy** nếu thiếu cờ `RLS_TARGET_IS_THROWAWAY=1`.
 - Sau khi FORCE RLS, mở Prisma Studio/psql bằng role app sẽ **không thấy row nào** nếu
   chưa set `app.bypass_rls='on'` — đây là đúng, không phải mất dữ liệu.
 
@@ -214,4 +222,5 @@ của Neon (`neondb_owner`) có **BYPASSRLS** ⇒ nối bằng nó là RLS coi n
 - **Không có bảng subscription/payment.** `Org.plan` chỉ là chuỗi, không `planExpiresAt`,
   không lịch sử thanh toán. Hoãn tới khi chốt mô hình giá — thiết kế sớm dễ sai.
 - **Không có audit log** ai sửa gì.
-- Jest hiện **chưa phủ RLS** — kiểm bằng `verify:rls` thủ công.
+- Jest hiện **chưa phủ RLS** — kiểm bằng `verify:rls` thủ công (đã gồm cả phép kiểm bất biến
+  "có `orgId` ⇒ có RLS", xem §5). Đưa `verify:rls` vào CI vẫn còn tồn đọng (B2).

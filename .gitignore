@@ -1,1 +1,5 @@
 .gstack/
+
+# Trang web lưu tay bằng "Save Page As" (ReviewRadar) — artifact tham khảo, không phải source
+*ReviewRadar.html
+*ReviewRadar_files/

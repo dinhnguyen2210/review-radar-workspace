@@ -1,0 +1,41 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# CI Workspace — chống drift openapi.json giữa backend và frontend (P1-1)
+#
+# Repo này (review-radar-workspace) giữ hai repo con làm SUBMODULE. Đây là nơi duy
+# nhất có sẵn cả hai openapi.json cạnh nhau, nên là chỗ đúng để bắt bước "copy
+# openapi.json từ BE sang FE" bị quên — điều mà CI của từng repo con không thấy được.
+# Xem giải thích đầy đủ trong scripts/check-openapi-sync.sh.
+#
+# ⚠️ Cần một secret để checkout submodule private:
+#   Repo Settings → Secrets and variables → Actions → thêm `WORKSPACE_SUBMODULE_TOKEN`
+#   = một PAT (fine-grained, quyền Contents: Read trên cả hai repo con) hoặc classic
+#   PAT scope `repo`. Thiếu secret này job sẽ đỏ với lỗi checkout — đó là tín hiệu
+#   để set secret, không phải lỗi logic. (CI-as-signal: không chặn cứng merge — xem
+#   docs/05 §5.)
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: CI Workspace · openapi sync
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-workspace-openapi-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  openapi-sync:
+    name: openapi.json BE ↔ FE khớp nhau
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          # PAT để clone hai submodule private. Nếu chưa cấu hình secret, đặt tạm
+          # GITHUB_TOKEN vẫn không clone được repo con khác ⇒ cần PAT riêng.
+          token: ${{ secrets.WORKSPACE_SUBMODULE_TOKEN }}
+      - name: So openapi.json của backend và frontend
+        run: bash scripts/check-openapi-sync.sh

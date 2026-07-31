@@ -4,11 +4,39 @@
 > khoá API. Tài liệu và `DEPLOY.md` dùng placeholder (`<domain-api>.up.railway.app`) là có
 > chủ đích. Giá trị thật nằm ở dashboard Railway/Vercel/Neon.
 
+## 0. Runbook — checklist & footgun trước khi deploy
+
+Một trang để không phải nhớ. Gom mọi bẫy vận hành đang rải khắp 05/06 vào đây.
+
+**🔴 Ràng buộc cứng — API chỉ được chạy 1 instance.** Cron producer + `SyncWorker` +
+`AlertsWorker` chạy **chung process** với API (`node dist/main`). Nếu scale API lên >1 instance
+(kể cả chỉ để HA), cron `@nestjs/schedule` **bắn trên mọi instance** ⇒ mỗi vòng `sync-all`
+enqueue trùng, và cảnh báo có thể nhân đôi (`jobId` theo connection của BullMQ chặn job trùng ở
+tầng queue, nhưng producer vẫn chạy N lần). **KHÔNG bật autoscale trên Railway** khi worker còn
+chung process. Muốn HA/scale thật thì **tách worker ra một service riêng trước** (xem hướng ở
+[06 §nợ kỹ thuật](06-todo-and-backlog.md) / mục "tách worker"), hoặc đổi cron in-process sang
+BullMQ **repeatable job** (dedupe theo `repeat.key`, an toàn với nhiều instance).
+
+**Checklist trước mỗi lần deploy:**
+
+- [ ] **Migration trước, code sau.** `npm run prisma:deploy` chạy từ máy dev/CI với `DIRECT_URL`
+  production **truyền inline** — KHÔNG nhét vào Railway start command (sẽ **treo**). Xác nhận host
+  đang nhắm bằng cách so với Railway dashboard, đừng suy từ hình dạng chuỗi (A9: `.env` staging
+  *giống công thức production* nên rất dễ kết luận sai).
+- [ ] **Mọi migration backward-compatible (expand/contract).** Luôn có khoảng schema-mới + code-cũ.
+  Đổi tên cột / thêm `NOT NULL` / thêm unique lên bảng có dữ liệu ⇒ **tách hai lần deploy**.
+- [ ] **Thứ tự push:** 2 subrepo trước → repo workspace sau (con trỏ submodule không trỏ commit chưa push).
+- [ ] **Hai biến FE dễ nhầm:** `NEXT_PUBLIC_API_URL` **phải kèm `/api`**; `NEXT_PUBLIC_API_BASE`
+  là host trần (chỉ dựng link Google SSO). Nhầm là hỏng im lặng.
+- [ ] **`ENCRYPTION_KEY` không hoàn tác** — đổi nó làm chết mọi token đã mã hoá. Không rotate mù.
+- [ ] **Start command Railway = `node dist/main` trần.**
+- [ ] **CI xanh mới merge** (CI là tín hiệu, không chặn cứng — xem §5).
+
 ## 1. Hạ tầng
 
 | Thành phần | Nơi chạy |
 |---|---|
-| Backend API (+ cron + 2 worker trong cùng process) | Railway |
+| Backend API (+ cron + 2 worker trong cùng process — ⚠️ **khoá 1 instance**, xem §0) | Railway |
 | Frontend | Vercel |
 | PostgreSQL | Neon (có nhánh staging riêng) |
 | Redis | Upstash |
@@ -98,7 +126,12 @@ prompt trả lời; chặn tự nâng gói trả phí theo mặc định.
 sạch; security headers + CSP mạnh trong `next.config.mjs` với `connect-src` **khoá vào đúng
 origin API**.
 
-**Tầng DB:** Row Level Security + FORCE trên 5 bảng nhạy cảm, fail-closed. Chi tiết và cái
+> ℹ️ **Fragment `#token=` không mâu thuẫn với CSP `connect-src`** (N6): token đi qua URL
+> fragment (không phải query string) nên **không lên server log**, và `history.replaceState`
+> xoá nó khỏi thanh địa chỉ/lịch sử ngay sau khi đọc ⇒ không vào history/định tuyến. Ràng buộc
+> phải giữ: **không** log `window.location.hash`/href đầy đủ ở bất kỳ analytics/log FE nào.
+
+**Tầng DB:** Row Level Security + FORCE trên 6 bảng nhạy cảm, fail-closed. Chi tiết và cái
 bẫy BYPASSRLS: [02-database-spec.md §5](02-database-spec.md).
 
 **Đã vá:** Next.js nâng `14.2.5 → 14.2.35` (CVE-2025-29927, auth-bypass middleware); vá
