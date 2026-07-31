@@ -388,8 +388,19 @@ email khoá trông như placeholder, ý nghĩa dot sidebar…) xem bảng 18 m�
   - **Đã soi Playwright** (mock offline, 1440 & 390): ReviewCard nhất quán Hộp thư↔Dashboard,
     review xấu ≤2 sao ra **sao đỏ**, comment Facebook ra chip **"Bình luận"**, hai empty state
     hiện đúng, nút pricing đúng cấp, sidebar Trợ giúp có icon ↗. Master-detail Hộp thư giữ nguyên.
-- **Đợt C — "Đẩy giá trị & chuyển đổi"**: làm nổi nút AI, tối ưu Đăng nhập & Pricing, KPI bấm
-  được thành lối tắt lọc.
+- **Đợt C — "Đẩy giá trị & chuyển đổi"** 🟡 **phần chính XONG 2026-08-01** (FE `2522240`; đã
+  soi Playwright 1440):
+  - ✅ **#8 Nút "Gợi ý bằng AI"** (reply-panel): primary **đổi theo ngữ cảnh** (SPEC §4.1) —
+    chưa có nội dung ⇒ AI là primary (đặc teal, ✨); có nội dung ⇒ "Đăng phản hồi" mới primary.
+    Luôn đúng 1 nút nổi bật; tính năng AI hết bị chìm.
+  - ✅ **#10 Logo Google Business**: thay emoji 🟦 (như placeholder lỗi) bằng **logo Google thật**;
+    tách `GoogleIcon` dùng chung (login + register + card kênh), hết lặp SVG inline.
+  - ✅ **#11 Field email khoá** (settings): nền muted + **icon khoá 🔒** + chữ đọc rõ (thay
+    `opacity-50` làm giá trị mờ như placeholder).
+  - **Đã ổn sẵn / hoãn**: **#9** nút đăng nhập đã phân cấp (Google outline vs email primary) —
+    không sửa. **#14** toggle tháng-năm review ghi "khi triển khai thật" ⇒ hoãn. **#18** KPI bấm
+    được (P2) — mục chính "Chưa trả lời → hộp thư" đã có nút "Xem hộp thư" sẵn; các KPI khác
+    không map filter sạch ⇒ hoãn để tránh bấm-được-lệch-lạc.
 - **Đợt D — "Chăm sóc & giữ chân"**: proof đăng nhập, minh hoạ Hướng dẫn/FAQ, cá nhân hoá
   tông giọng, tinh chỉnh typography/a11y.
 
