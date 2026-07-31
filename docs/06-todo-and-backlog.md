@@ -369,10 +369,22 @@ onboarding chiếm nửa màn, nút "Gợi ý bằng AI" chưa nổi, Google Bus
 email khoá trông như placeholder, ý nghĩa dot sidebar…) xem bảng 18 mục ở
 [REVIEW-UI-UX §4](REVIEW-UI-UX.md). Lộ trình đề xuất (review §5):
 
-- **Đợt A — "Sửa niềm tin"** (làm ngay): 3 mục P0 ở F.1 (trong đó 2 là bug code thật).
-- **Đợt B — "Chuẩn hoá hệ thống"**: dựng **ReviewCard** theo `SPEC-review-card.md` (dùng chung
-  Hộp thư + Dashboard), chuẩn hoá trạng thái nút (primary/secondary/disabled), empty state,
-  thống nhất app shell (sidebar cho cả Hướng dẫn/FAQ), quy ước dot/badge.
+- **Đợt A — "Sửa niềm tin"** ✅ **XONG 2026-07-31** (FE `4fc2f96`): 2 bug code thật ở F.1
+  (Stars "No rating"→chip "Bình luận"; hạn mức Free 50→30). Mục "ReviewRadar" là seed data,
+  không sửa code.
+- **Đợt B — "Chuẩn hoá hệ thống"** 🟡 **phần lớn XONG 2026-07-31** (FE `471c905`, `ea87be3`,
+  `e920192`):
+  - ✅ **ReviewCard dùng chung** (`components/reviews/review-card.tsx`, variant list/dashboard)
+    — Hộp thư + Dashboard hết render trùng lệch; giữ master-detail (chủ dự án chốt: không đổi
+    Hộp thư sang feed 1 cột). Kèm **nhấn mạnh review xấu** ≤2 sao (sao đỏ, SPEC §3.2).
+  - ✅ **Trạng thái nút**: pricing "Nâng cấp" non-Pro `secondary`(xám)→outline viền teal;
+    Pro là primary duy nhất. (Nút Lưu ở Settings vốn disabled-until-dirty ĐÚNG, không sửa.)
+  - ✅ **Quy ước dot sidebar** (#12): bỏ chấm active thừa (active=nền pill), dot/badge chỉ còn
+    nghĩa "việc cần chú ý"; đồng bộ sidebar↔topbar.
+  - ✅ **App shell** (#5): Hướng dẫn/FAQ mở **tab mới** từ app (chủ dự án chốt giữ trang công
+    khai dùng kép) + icon ↗ + sr-only. Route không đổi.
+  - ⏳ **Còn lại**: empty state trần trụi ở Dashboard (KPI "Điểm trung bình" hiện "—", "Phân bố
+    sao" toàn 0 — review #3, một phần thuộc Đợt A) — chưa làm.
 - **Đợt C — "Đẩy giá trị & chuyển đổi"**: làm nổi nút AI, tối ưu Đăng nhập & Pricing, KPI bấm
   được thành lối tắt lọc.
 - **Đợt D — "Chăm sóc & giữ chân"**: proof đăng nhập, minh hoạ Hướng dẫn/FAQ, cá nhân hoá
