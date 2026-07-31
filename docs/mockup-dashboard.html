@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReviewRadar — Tổng quan (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --teal-900:#0f3d3e; --teal-700:#0f766e; --teal-600:#0d8a80; --teal-500:#14b8a6;
+  --teal-50:#effcfa; --teal-100:#d7f3ef;
+  --amber:#d97706; --amber-bg:#fef6e7;
+  --green:#15803d; --green-bg:#e9f7ee;
+  --gray:#6b7280; --gray-bg:#f1f3f5;
+  --red:#dc2626; --red-bg:#fdecec;
+  --ink:#12211f; --ink-2:#516360; --line:#e6eceb; --bg:#f6f9f8; --card:#fff;
+  --shadow:0 1px 2px rgba(16,40,38,.04),0 6px 20px rgba(16,40,38,.05); --r:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+.side{background:var(--teal-900);color:#cfeae6;padding:22px 16px;position:sticky;top:0;height:100vh}
+.side-inner{display:flex;flex-direction:column;height:100%}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:#fff;margin-bottom:26px}
+.brand .dot{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--teal-500),#5eead4);display:grid;place-items:center;color:var(--teal-900);font-size:16px}
+.nav a{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:9px;color:#bfe2dd;text-decoration:none;font-size:14.5px;font-weight:500;margin-bottom:2px}
+.nav a.active{background:rgba(94,234,212,.16);color:#fff}
+.nav a:hover:not(.active){background:rgba(255,255,255,.06)}
+.org{margin-top:auto;font-size:12.5px;color:#8fbfba;padding-top:20px;border-top:1px solid rgba(255,255,255,.1)}
+
+.main{padding:26px 30px;max-width:1120px}
+h1{font-size:23px;font-weight:800;letter-spacing:-.3px}
+.sub{color:var(--ink-2);font-size:14px;margin-bottom:20px}
+.sec{font-size:16px;font-weight:800;margin:26px 0 12px;display:flex;align-items:center;gap:8px}
+.sec a{margin-left:auto;font-size:13px;font-weight:700;color:var(--teal-700);text-decoration:none}
+
+/* stat cards */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow)}
+.stat .k{font-size:12.5px;color:var(--ink-2);font-weight:600;display:flex;align-items:center;gap:6px}
+.stat .v{font-size:30px;font-weight:800;letter-spacing:-.5px;margin-top:6px}
+.stat .d{font-size:12px;font-weight:700;margin-top:3px}
+.up{color:var(--green)}.down{color:var(--red)}
+.stat.alert{border-color:#f6cccc;background:linear-gradient(180deg,#fff,#fff6f6)}
+.stat.alert .v{color:var(--red)}
+
+.split{display:grid;grid-template-columns:1fr 300px;gap:14px;align-items:start}
+@media(max-width:900px){.split{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.app{grid-template-columns:1fr}.side{display:none}}
+
+/* mini panel: hạn mức AI (khắc phục P0 mâu thuẫn hạn mức) */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
+.panel h3{font-size:14.5px;margin-bottom:4px}
+.panel .muted{font-size:12.5px;color:var(--ink-2)}
+.bar{height:9px;border-radius:99px;background:var(--gray-bg);margin:12px 0 6px;overflow:hidden}
+.bar > span{display:block;height:100%;background:linear-gradient(90deg,var(--teal-600),var(--teal-500))}
+.plan-cta{display:block;text-align:center;margin-top:12px;background:var(--teal-700);color:#fff;border-radius:9px;padding:9px;font-weight:700;font-size:13.5px;text-decoration:none}
+
+/* ---- REVIEW CARD (variant dashboard: gọn) ---- */
+.rc{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:10px;box-shadow:var(--shadow);overflow:hidden}
+.rc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gray)}
+.rc.st-unanswered::before{background:var(--amber)}
+.rc.st-answered::before{background:var(--green)}
+.rc.bad{border-color:#f6cccc}
+.rc-head{display:flex;align-items:center;gap:11px}
+.av{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;color:#fff;font-size:13px}
+.rc-id{flex:1;min-width:0}
+.name{font-weight:700;font-size:14px}
+.name.anon{font-weight:500;font-style:italic;color:var(--gray)}
+.meta{color:var(--ink-2);font-size:12px;display:flex;gap:6px;align-items:center}
+.src.g{color:#4285F4;font-weight:600}.src.f{color:#1877F2;font-weight:600}
+.stars{font-size:14px;letter-spacing:.5px;color:#f5b301}.stars.bad{color:#ef6a3c}
+.num{font-weight:800;font-size:13px}
+.comment-chip{background:var(--gray-bg);color:var(--ink-2);font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;flex:none}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-unanswered{background:var(--amber-bg);color:var(--amber)}
+.b-answered{background:var(--green-bg);color:var(--green)}
+.body{font-size:13.5px;color:#33423f;margin-top:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.link-ai{font-size:12.5px;font-weight:700;color:var(--teal-700);text-decoration:none;margin-top:8px;display:inline-block}
+
+.empty{background:var(--card);border:1px dashed #cdddd9;border-radius:var(--r);padding:40px;text-align:center;color:var(--ink-2)}
+.note{background:#fffdf3;border:1px solid #f2e6bd;border-radius:10px;padding:12px 14px;font-size:13px;color:#6b5b16;margin:6px 0 16px}
+.df{position:fixed;right:14px;bottom:12px;font-size:11px;opacity:.5;text-decoration:none;color:var(--teal-900)}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side"><div class="side-inner">
+    <div class="brand"><span class="dot">◎</span> ReviewRadar</div>
+    <nav class="nav">
+      <a href="#" class="active">📊 Tổng quan</a>
+      <a href="mockup-hop-thu.html">📨 Hộp thư</a>
+      <a href="#">🔗 Kết nối kênh</a>
+      <a href="#">🔔 Cảnh báo</a>
+      <a href="#">⚙️ Cài đặt quán</a>
+    </nav>
+    <div class="org">🍜 Quán Bún Bò Cô Ba<br><span style="opacity:.7">Gói Free · 12/30 lượt AI</span></div>
+  </div></aside>
+
+  <main class="main">
+    <h1>Chào chị Ba 👋</h1>
+    <div class="sub">Đây là bức tranh toàn cảnh quán mình hôm nay. Có việc cần chị xử lý được tô đậm bên dưới.</div>
+
+    <!-- STAT CARDS: từ GET /dashboard/stats -->
+    <div class="stats">
+      <div class="stat">
+        <div class="k">⭐ Điểm trung bình</div>
+        <div class="v">4,3</div>
+        <div class="d up">▲ 0,2 so với tháng trước</div>
+      </div>
+      <div class="stat">
+        <div class="k">📨 Đánh giá tháng này</div>
+        <div class="v">41</div>
+        <div class="d up">▲ 9 lượt mới</div>
+      </div>
+      <div class="stat alert">
+        <div class="k">🔴 Chưa trả lời</div>
+        <div class="v">7</div>
+        <div class="d down">Trong đó 2 review xấu (≤2★)</div>
+      </div>
+      <div class="stat">
+        <div class="k">✅ Tỉ lệ đã trả lời</div>
+        <div class="v">83%</div>
+        <div class="d up">Tốt lắm, giữ vững nhé!</div>
+      </div>
+    </div>
+
+    <div class="note">📌 <b>Ghi chú cho dev:</b> Các thẻ số liệu lấy từ <code>GET /dashboard/stats</code>. Danh sách bên dưới là <b>10 review mới nhất</b> cùng response — render bằng <b>cùng component Review Card</b> với <code>variant="dashboard"</code> (gọn hơn, ẩn action bar đầy đủ, chỉ còn 1 link "Trả lời bằng AI" dẫn sang Hộp thư).</div>
+
+    <div class="split">
+      <!-- CỘT TRÁI: 10 review mới nhất -->
+      <div>
+        <div class="sec">📬 Đánh giá mới nhất <a href="mockup-hop-thu.html">Xem tất cả trong Hộp thư →</a></div>
+
+        <!-- review xấu -->
+        <article class="rc st-unanswered bad" aria-label="Đánh giá của Trần Minh, 1 sao, chưa trả lời">
+          <div class="rc-head">
+            <div class="av" style="background:#c0392b">T</div>
+            <div class="rc-id">
+              <div class="name">Trần Minh</div>
+              <div class="meta"><span>1 giờ trước</span> · <span class="src g">🟢 Google</span> · 🔔 đã cảnh báo</div>
+            </div>
+            <span class="stars bad">★☆☆☆☆</span><span class="num">1,0</span>
+            <span class="badge b-unanswered">Chưa trả lời</span>
+          </div>
+          <p class="body">Đợi món 45 phút mới ra, bún nguội, nhân viên thái độ. Rất thất vọng.</p>
+          <a class="link-ai" href="mockup-hop-thu.html">✨ Trả lời bằng AI →</a>
+        </article>
+
+        <!-- 4 sao chưa trả lời -->
+        <article class="rc st-unanswered" aria-label="Đánh giá của Nguyễn Văn An, 4 sao">
+          <div class="rc-head">
+            <div class="av" style="background:#2e86c1">A</div>
+            <div class="rc-id">
+              <div class="name">Nguyễn Văn An</div>
+              <div class="meta"><span>Hôm qua</span> · <span class="src g">🟢 Google</span></div>
+            </div>
+            <span class="stars">★★★★☆</span><span class="num">4,0</span>
+            <span class="badge b-unanswered">Chưa trả lời</span>
+          </div>
+          <p class="body">Bún bò đậm đà, giá hợp lý. Phục vụ nhanh. Sẽ ghé lại lần sau.</p>
+          <a class="link-ai" href="mockup-hop-thu.html">✨ Trả lời bằng AI →</a>
+        </article>
+
+        <!-- Facebook comment (null rating) -->
+        <article class="rc st-unanswered" aria-label="Bình luận của Khách ẩn danh">
+          <div class="rc-head">
+            <div class="av" style="background:#8e44ad">?</div>
+            <div class="rc-id">
+              <div class="name anon">Khách ẩn danh</div>
+              <div class="meta"><span>4 ngày trước</span> · <span class="src f">🔵 Facebook</span></div>
+            </div>
+            <span class="comment-chip">💬 Bình luận</span>
+            <span class="badge b-unanswered">Chưa trả lời</span>
+          </div>
+          <p class="body">Quán mở tới mấy giờ vậy shop? Có ship không ạ?</p>
+          <a class="link-ai" href="mockup-hop-thu.html">✨ Trả lời bằng AI →</a>
+        </article>
+
+        <!-- 5 sao đã trả lời -->
+        <article class="rc st-answered" aria-label="Đánh giá của Phạm Thu Hà, 5 sao, đã trả lời">
+          <div class="rc-head">
+            <div class="av" style="background:#16a085">P</div>
+            <div class="rc-id">
+              <div class="name">Phạm Thu Hà</div>
+              <div class="meta"><span>2 ngày trước</span> · <span class="src g">🟢 Google</span></div>
+            </div>
+            <span class="stars">★★★★★</span><span class="num">5,0</span>
+            <span class="badge b-answered">Đã trả lời</span>
+          </div>
+          <p class="body">Ngon nhất khu này! Nước dùng ngọt thanh, chị chủ dễ thương.</p>
+        </article>
+      </div>
+
+      <!-- CỘT PHẢI: hạn mức AI + việc cần làm -->
+      <div>
+        <div class="sec" style="margin-top:8px">⚡ Hạn mức AI</div>
+        <div class="panel">
+          <h3>Gói Free · 12 / 30 lượt</h3>
+          <div class="muted">Đã dùng trong tháng 6/2026</div>
+          <div class="bar"><span style="width:40%"></span></div>
+          <div class="muted">Còn <b>18 lượt</b> soạn trả lời AI. Reset ngày 1/7.</div>
+          <a class="plan-cta" href="#">Nâng gói để dùng nhiều hơn →</a>
+        </div>
+
+        <div class="sec">✅ Việc cần làm</div>
+        <div class="panel">
+          <div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)">
+            <span style="font-size:18px">🔴</span>
+            <div><b style="font-size:13.5px">2 review xấu chưa xử lý</b><div class="muted">Nên trả lời trong 24h để giữ hình ảnh quán</div></div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)">
+            <span style="font-size:18px">📨</span>
+            <div><b style="font-size:13.5px">5 đánh giá khác chờ trả lời</b><div class="muted">Dùng AI soạn nhanh trong 1 phút</div></div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0">
+            <span style="font-size:18px">🔗</span>
+            <div><b style="font-size:13.5px">Facebook đã kết nối</b><div class="muted">Google &amp; Facebook đang đồng bộ tốt</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <a class="df" href="https://deerflow.tech" target="_blank">✦ Created by Deerflow</a>
+  </main>
+</div>
+</body>
+</html>

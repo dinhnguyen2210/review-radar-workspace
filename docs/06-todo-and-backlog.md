@@ -1,8 +1,9 @@
 # 06 — Việc cần làm và hướng phát triển
 
-Cập nhật **2026-07-26**. Chia làm bốn phần: việc đang dở ngay bây giờ, nợ kỹ thuật,
-nghiên cứu tính năng mới **dựa trên code hiện có**, và đợt thiết kế lại giao diện app
-([mục E](#e-thiết-kế-lại-giao-diện-app--xong-cả-5-đợt-e0e4-2026-07-26) — đã xong cả 5 đợt).
+Cập nhật **2026-07-31**. Chia làm năm phần: việc đang dở ngay bây giờ, nợ kỹ thuật,
+nghiên cứu tính năng mới **dựa trên code hiện có**, đợt thiết kế lại giao diện app
+([mục E](#e-thiết-kế-lại-giao-diện-app--xong-cả-5-đợt-e0e4-2026-07-26) — đã xong cả 5 đợt),
+và **đợt UX vòng 2 theo review 9 màn hình** ([mục F](#f-đợt-ux-vòng-2--review-uiux-9-màn-hình)).
 
 ---
 
@@ -332,3 +333,60 @@ Khối Xu hướng, không đụng backend. **Hai mục trong kế hoạch cũ �
 | **Query key dùng chung** | `["connections"]` qua `useConnections()`, `["dashboard","stats"]` qua `useDashboardStats()` — thêm chỗ dùng mới thì gọi hook có sẵn để React Query dedupe, đừng `useQuery` thẳng |
 | **Thứ tự DOM ở mobile** | Đã cân nhắc và **cố ý không** dùng CSS `order` để đảo Sức khoẻ kênh lên trên danh sách review: thứ tự nhìn thấy khác thứ tự DOM sẽ hỏng điều hướng bàn phím/screen reader. Kênh hỏng đã được ActionBar bắt ở dòng đầu trang |
 | **Kiểm trước khi báo xong** | `npm run typecheck` + `npm run lint` + `npm run build` trong `review-radar-frontend/`. Chưa có unit test cho FE (xem B3) |
+
+---
+
+## F. Đợt UX vòng 2 — review UI/UX 9 màn hình
+
+Một bản review UX độc lập (9 màn: Đăng nhập, Tổng quan, Hộp thư, Kết nối, Gói & hạn mức,
+Cài đặt, Hướng dẫn, FAQ, Sidebar) chấm theo 4 tiêu chí (tiện lợi · thẩm mỹ · nhất quán ·
+thu hút) và xếp P0/P1/P2. Đây là **vòng tiếp sau đợt E** (E chủ yếu sửa Tổng quan; vòng này
+soi cả app). Ba tài liệu nằm trong `docs/`:
+
+- **[REVIEW-UI-UX.md](REVIEW-UI-UX.md)** — review đầy đủ: đánh giá từng màn, 18 mục ưu tiên
+  (§4), lộ trình 4 đợt A–D (§5), điểm số (§6).
+- **[SPEC-review-card.md](SPEC-review-card.md)** — đặc tả **một** component "review card"
+  dùng chung ở Hộp thư + Dashboard, khắc phục đúng 3 lỗi P0 dữ liệu. Enum trong spec đã
+  **đối chiếu khớp 100%** schema (`Review.status`, `Reply.status/source`, `Channel`).
+- **[mockup-hop-thu.html](mockup-hop-thu.html)** / **[mockup-dashboard.html](mockup-dashboard.html)**
+  — bản render tĩnh của card chuẩn trong ngữ cảnh thật (mở bằng trình duyệt).
+
+### F.1. Đối chiếu code 3 lỗi P0 (xác minh 2026-07-31) — **quan trọng: không phải cái nào cũng là bug**
+
+Review dựa trên ảnh chụp nên vài "lỗi" có thể là **dữ liệu seed test**, không phải code. Đã
+kiểm nguồn:
+
+| Mục review | Kết luận sau khi soi code | Việc |
+|---|---|---|
+| **"No rating" trần trụi** (review §2.3, spec §3.2) | ✅ **BUG CODE THẬT.** `components/ui/stars.tsx` render **chuỗi cứng tiếng Anh** `"No rating"` khi `rating == null` (comment Facebook). Vừa xấu UX vừa **vi phạm i18n** (chuỗi cứng, không qua `t()`) | Sửa `Stars`: `rating == null` ⇒ chip **"💬 Bình luận"** qua i18n (thêm key `reviews.commentBadge` cả vi/en), KHÔNG dùng "No rating". Theo spec §3.2 |
+| **Tên khách = "ReviewRadar"** (review §2.3 #1) | ⚠️ **KHÔNG phải bug code.** FE **đã có** fallback: `review-list-item.tsx` dùng `authorName ?? t("reviews.anonymous")` = "Khách ẩn danh". Ảnh hiện "ReviewRadar" là **dữ liệu seed test** | Không sửa code. Cần **kiểm dữ liệu thật** (tên tác giả Google/FB) để xác nhận. Nếu prod cũng "ReviewRadar" thì là lỗi tầng sync/seed, không phải render |
+| **Hạn mức AI Free 50 vs 30** (review §2.5 #2) | ✅ **BUG CODE THẬT.** BE `PLAN_AI_QUOTA.free = **30**` (`billing.service.ts`) là nguồn chuẩn; nhưng FE i18n `vi.json` ghi **`freeQuota` = "50 lượt AI / tháng"** và `freeFeature4` = "50 gợi ý AI/tháng" (dòng ~542/548). Thẻ tóm tắt lấy `aiQuotaLimit` từ API (=30) ⇒ **mâu thuẫn 30 vs 50 ngay trên cùng trang** | Sửa FE: thẻ tính năng gói Free lấy số từ nguồn động thay vì text cứng, hoặc sửa cả `vi.json` + `en.json` về **30**. Nhớ i18n song ngữ |
+
+### F.2. Ưu tiên & lộ trình (từ review §4–§5)
+
+Các mục P1/P2 còn lại (button trông như disabled, sidebar-vs-topnav ở Hướng dẫn/FAQ, 2 banner
+onboarding chiếm nửa màn, nút "Gợi ý bằng AI" chưa nổi, Google Business thiếu logo, field
+email khoá trông như placeholder, ý nghĩa dot sidebar…) xem bảng 18 mục ở
+[REVIEW-UI-UX §4](REVIEW-UI-UX.md). Lộ trình đề xuất (review §5):
+
+- **Đợt A — "Sửa niềm tin"** (làm ngay): 3 mục P0 ở F.1 (trong đó 2 là bug code thật).
+- **Đợt B — "Chuẩn hoá hệ thống"**: dựng **ReviewCard** theo `SPEC-review-card.md` (dùng chung
+  Hộp thư + Dashboard), chuẩn hoá trạng thái nút (primary/secondary/disabled), empty state,
+  thống nhất app shell (sidebar cho cả Hướng dẫn/FAQ), quy ước dot/badge.
+- **Đợt C — "Đẩy giá trị & chuyển đổi"**: làm nổi nút AI, tối ưu Đăng nhập & Pricing, KPI bấm
+  được thành lối tắt lọc.
+- **Đợt D — "Chăm sóc & giữ chân"**: proof đăng nhập, minh hoạ Hướng dẫn/FAQ, cá nhân hoá
+  tông giọng, tinh chỉnh typography/a11y.
+
+### F.3. Ràng buộc phải giữ khi làm (đừng để review đè lên quyết định đã chốt)
+
+- **Rating `null` = comment Facebook là CỐ Ý** (`comment-as-review`), không phải thiếu dữ
+  liệu — spec §3.2 xử lý đúng bằng nhãn "Bình luận". Đừng "sửa" để ép có sao.
+- **Review ≤2 sao mới là "xấu"; Facebook `null` KHÔNG tính xấu** (đúng logic F5) — spec §4.2
+  giữ đúng điều này.
+- **Nhãn trạng thái chỉ có 3 enum** `unanswered/answered/ignored` — spec §3.4 cấm phát minh
+  `pending/replied`. Reply chỉ có `draft/posted/failed/copied`.
+- **i18n song ngữ**: mọi chuỗi mới (kể cả "Bình luận") phải có ở **cả** `vi.json` + `en.json`
+  (xem ràng buộc ở [mục E](#ràng-buộc-kỹ-thuật-phải-nhớ-khi-làm-tiếp)).
+- **Không lặp thông tin** (nguyên tắc kim tự tháp của đợt E): card ở Dashboard là bản **gọn**
+  (`variant='dashboard'`, clamp 2 dòng), không lặp y nguyên Hộp thư.

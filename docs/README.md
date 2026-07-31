@@ -19,6 +19,14 @@ từng repo cố tình không ôm.
 | 5 | [05-operations-and-security.md](05-operations-and-security.md) | Deploy, biến môi trường, bảo mật, những thứ **không hoàn tác được** |
 | 6 | [06-todo-and-backlog.md](06-todo-and-backlog.md) | Việc đang làm dở, việc phải làm, việc **cố ý hoãn** |
 
+## Review & spec thiết kế (phụ lục, không nằm trong luồng đọc 01–06)
+
+| File | Là gì |
+|------|-------|
+| [REVIEW-tai-lieu-kien-truc.md](../REVIEW-tai-lieu-kien-truc.md) | Review kiến trúc (7 tài liệu), xếp P0/P1/P2 — nằm ở gốc workspace. Trạng thái xử lý ở [06 §B](06-todo-and-backlog.md) |
+| [REVIEW-UI-UX.md](REVIEW-UI-UX.md) | Review UI/UX 9 màn hình, 18 mục ưu tiên + lộ trình A–D. Trạng thái xử lý ở [06 §F](06-todo-and-backlog.md) |
+| [SPEC-review-card.md](SPEC-review-card.md) | Đặc tả component "review card" dùng chung (Hộp thư + Dashboard), kèm mockup HTML |
+
 ## Tài liệu gốc trong repo con (không lặp lại ở đây)
 
 - `review-radar-backend/docs/CONTRACT-API.md` — **nguồn sự thật** của ranh giới FE↔BE.

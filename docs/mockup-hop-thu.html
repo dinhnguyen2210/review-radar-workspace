@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReviewRadar — Hộp thư (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Lora:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{
+  --teal-900:#0f3d3e; --teal-700:#0f766e; --teal-600:#0d8a80; --teal-500:#14b8a6;
+  --teal-50:#effcfa; --teal-100:#d7f3ef;
+  --amber:#d97706; --amber-bg:#fef6e7;
+  --green:#15803d; --green-bg:#e9f7ee;
+  --gray:#6b7280; --gray-bg:#f1f3f5;
+  --red:#dc2626; --red-bg:#fdecec;
+  --ink:#12211f; --ink-2:#516360; --line:#e6eceb; --bg:#f6f9f8; --card:#fff;
+  --shadow:0 1px 2px rgba(16,40,38,.04),0 6px 20px rgba(16,40,38,.05);
+  --r:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+
+/* ---- SIDEBAR (app shell nhất quán) ---- */
+.side{background:var(--teal-900);color:#cfeae6;padding:22px 16px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:#fff;margin-bottom:26px}
+.brand .dot{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--teal-500),#5eead4);display:grid;place-items:center;color:var(--teal-900);font-size:16px}
+.nav a{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:9px;color:#bfe2dd;text-decoration:none;font-size:14.5px;font-weight:500;margin-bottom:2px}
+.nav a.active{background:rgba(94,234,212,.16);color:#fff}
+.nav a:hover:not(.active){background:rgba(255,255,255,.06)}
+.side .org{margin-top:auto;font-size:12.5px;color:#8fbfba;padding-top:20px;border-top:1px solid rgba(255,255,255,.1)}
+.side-inner{display:flex;flex-direction:column;height:100%}
+
+/* ---- MAIN ---- */
+.main{padding:26px 30px;max-width:1120px}
+.h-top{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:6px}
+h1{font-size:23px;font-weight:800;letter-spacing:-.3px}
+.sub{color:var(--ink-2);font-size:14px;margin-bottom:20px}
+
+/* ---- FILTER BAR ---- */
+.filters{display:flex;gap:8px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:16px;box-shadow:var(--shadow)}
+.chip{border:1px solid var(--line);background:#fff;color:var(--ink-2);padding:7px 13px;border-radius:999px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--teal-700);border-color:var(--teal-700);color:#fff}
+.chip.warn.on{background:var(--red);border-color:var(--red)}
+.spacer{flex:1}
+.count{align-self:center;color:var(--ink-2);font-size:13px}
+
+/* ---- REVIEW CARD (component chuẩn) ---- */
+.rc{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    padding:18px 20px 16px;margin-bottom:12px;box-shadow:var(--shadow);overflow:hidden}
+.rc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gray)}
+.rc.st-unanswered::before{background:var(--amber)}
+.rc.st-answered::before{background:var(--green)}
+.rc.st-ignored::before{background:#c9d2d0}
+.rc.bad{border-color:#f6cccc}
+.rc .badstrip{display:none}
+.rc.bad .badstrip{display:flex;align-items:center;gap:7px;background:var(--red-bg);color:var(--red);
+    font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:8px;margin-bottom:12px}
+
+.rc-head{display:flex;align-items:flex-start;gap:12px}
+.av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;color:#fff;font-size:15px}
+.rc-id{flex:1;min-width:0}
+.name{font-weight:700;font-size:15px}
+.name.anon{font-weight:500;font-style:italic;color:var(--gray)}
+.meta{color:var(--ink-2);font-size:12.5px;margin-top:1px;display:flex;align-items:center;gap:6px}
+.src{display:inline-flex;align-items:center;gap:4px;font-weight:600}
+.src.g{color:#4285F4}.src.f{color:#1877F2}
+
+.rate{display:flex;align-items:center;gap:8px;flex:none}
+.stars{font-size:16px;letter-spacing:1px;color:#f5b301}
+.stars.bad{color:#ef6a3c}
+.rate .num{font-weight:800;font-size:14px}
+.comment-chip{background:var(--gray-bg);color:var(--ink-2);font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px}
+
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;flex:none}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.b-unanswered{background:var(--amber-bg);color:var(--amber)}
+.b-answered{background:var(--green-bg);color:var(--green)}
+.b-ignored{background:var(--gray-bg);color:var(--gray)}
+
+.body{font-size:15px;color:#25332f;margin:12px 0 0;max-width:640px}
+.body.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+/* reply block */
+.reply{margin-top:13px;background:#f7faf9;border:1px solid var(--line);border-left:3px solid var(--teal-500);
+       border-radius:9px;padding:11px 13px;max-width:640px}
+.reply.copied{border-left-color:var(--amber)}
+.reply.failed{border-left-color:var(--red)}
+.reply-h{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--teal-700);margin-bottom:5px}
+.reply.copied .reply-h{color:var(--amber)}
+.reply.failed .reply-h{color:var(--red)}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--teal-100);color:var(--teal-700)}
+.reply-t{font-size:14px;color:#33423f}
+
+/* action bar */
+.acts{display:flex;align-items:center;gap:9px;margin-top:15px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:700;font-size:14px;border-radius:9px;padding:9px 16px;cursor:pointer;border:1px solid transparent;display:inline-flex;align-items:center;gap:7px}
+.btn-ai{background:var(--teal-700);color:#fff;box-shadow:0 2px 8px rgba(13,138,128,.28)}
+.btn-ai:hover{background:var(--teal-600)}
+.btn-primary{background:var(--teal-700);color:#fff}
+.btn-ghost{background:#fff;border-color:var(--line);color:var(--ink-2)}
+.btn-ghost:hover{background:#f4f7f6}
+.acts .push{margin-left:auto;font-size:12.5px;color:#9aa7a4}
+.alerted{font-size:11.5px;font-weight:700;color:var(--red);background:var(--red-bg);padding:3px 9px;border-radius:999px}
+
+/* empty state */
+.empty{background:var(--card);border:1px dashed #cdddd9;border-radius:var(--r);padding:44px;text-align:center;color:var(--ink-2)}
+.empty .em{font-size:40px}
+.empty h3{color:var(--ink);margin:10px 0 4px;font-size:17px}
+
+.note{background:#fffdf3;border:1px solid #f2e6bd;border-radius:10px;padding:12px 14px;font-size:13px;color:#6b5b16;margin:22px 0 8px}
+.df{position:fixed;right:14px;bottom:12px;font-size:11px;opacity:.5;text-decoration:none;color:var(--teal-900)}
+@media(max-width:820px){.app{grid-template-columns:1fr}.side{display:none}.rc-head{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR: app shell nhất quán (khắc phục P1 sidebar vs top-nav) -->
+  <aside class="side"><div class="side-inner">
+    <div class="brand"><span class="dot">◎</span> ReviewRadar</div>
+    <nav class="nav">
+      <a href="#">📊 Tổng quan</a>
+      <a href="#" class="active">📨 Hộp thư</a>
+      <a href="#">🔗 Kết nối kênh</a>
+      <a href="#">🔔 Cảnh báo</a>
+      <a href="#">⚙️ Cài đặt quán</a>
+    </nav>
+    <div class="org">🍜 Quán Bún Bò Cô Ba<br><span style="opacity:.7">Gói Free · 12/30 lượt AI tháng này</span></div>
+  </div></aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="h-top">
+      <div>
+        <h1>Hộp thư đánh giá</h1>
+        <div class="sub">Tất cả đánh giá gom về từ Google &amp; Facebook. Việc cần xử lý được đẩy lên đầu.</div>
+      </div>
+    </div>
+
+    <!-- FILTER BAR: khớp query của GET /reviews -->
+    <div class="filters">
+      <button class="chip on">Tất cả</button>
+      <button class="chip">Google</button>
+      <button class="chip">Facebook</button>
+      <button class="chip">Chưa trả lời</button>
+      <button class="chip">Đã trả lời</button>
+      <button class="chip warn on">🔴 Chỉ review xấu (≤2★)</button>
+      <span class="spacer"></span>
+      <button class="chip">Sắp xếp: Cần xử lý trước ▾</button>
+    </div>
+    <div class="count" style="margin:-6px 2px 14px">Hiển thị 6 trên 41 đánh giá</div>
+
+    <div class="note">📌 <b>Ghi chú cho dev:</b> mỗi khối dưới đây là <b>cùng một component Review Card</b> (xem <code>SPEC-review-card.md</code>), chỉ khác dữ liệu/trạng thái. Thứ tự = <i>status asc → rating asc → reviewedAt desc</i>; các bản null-rating (Facebook) &amp; null-name luôn xuống cuối.</div>
+
+    <!-- ============ CARD 1: review XẤU 1 sao, chưa trả lời ============ -->
+    <article class="rc st-unanswered bad" aria-label="Đánh giá của Trần Minh, 1 sao, chưa trả lời">
+      <div class="badstrip">🔴 Review xấu cần ưu tiên xử lý <span class="alerted" style="margin-left:auto">🔔 Đã gửi cảnh báo</span></div>
+      <div class="rc-head">
+        <div class="av" style="background:#c0392b">T</div>
+        <div class="rc-id">
+          <div class="name">Trần Minh</div>
+          <div class="meta"><span>1 giờ trước</span> · <span class="src g">🟢 Google</span></div>
+        </div>
+        <div class="rate"><span class="stars bad">★☆☆☆☆</span><span class="num">1,0</span></div>
+        <span class="badge b-unanswered">Chưa trả lời</span>
+      </div>
+      <p class="body">Đợi món 45 phút mới ra, bún nguội, nhân viên thái độ. Rất thất vọng, không quay lại.</p>
+      <div class="acts">
+        <button class="btn btn-ai">✨ Gợi ý trả lời bằng AI</button>
+        <button class="btn btn-ghost">Trả lời tay</button>
+        <button class="btn btn-ghost">Bỏ qua</button>
+        <span class="push">Trôi qua 1 giờ</span>
+      </div>
+    </article>
+
+    <!-- ============ CARD 2: 2 sao, ĐANG có nháp AI (draft) ============ -->
+    <article class="rc st-unanswered bad" aria-label="Đánh giá của Lê Hồng, 2 sao, có nháp">
+      <div class="badstrip">🔴 Review xấu cần ưu tiên xử lý</div>
+      <div class="rc-head">
+        <div class="av" style="background:#d35400">L</div>
+        <div class="rc-id">
+          <div class="name">Lê Thị Hồng</div>
+          <div class="meta"><span>3 giờ trước</span> · <span class="src g">🟢 Google</span></div>
+        </div>
+        <div class="rate"><span class="stars bad">★★☆☆☆</span><span class="num">2,0</span></div>
+        <span class="badge b-unanswered">Chưa trả lời</span>
+      </div>
+      <p class="body">Quán ok nhưng chỗ để xe chật quá, gửi xe ngoài mất thêm tiền.</p>
+      <div class="reply">
+        <div class="reply-h">📝 Nháp — chưa đăng <span class="tag">🤖 AI</span></div>
+        <div class="reply-t">"Cảm ơn chị Hồng đã góp ý. Quán rất tiếc về chỗ đỗ xe, hiện quán đang liên hệ bãi gửi xe gần đó để hỗ trợ khách..."</div>
+      </div>
+      <div class="acts">
+        <button class="btn btn-primary">Xem &amp; đăng trả lời</button>
+        <button class="btn btn-ghost">Sửa nháp</button>
+        <button class="btn btn-ghost">Bỏ qua</button>
+      </div>
+    </article>
+
+    <!-- ============ CARD 3: 4 sao, chưa trả lời (đang soạn - loading) ============ -->
+    <article class="rc st-unanswered" aria-label="Đánh giá của Nguyễn Văn An, 4 sao, chưa trả lời">
+      <div class="rc-head">
+        <div class="av" style="background:#2e86c1">A</div>
+        <div class="rc-id">
+          <div class="name">Nguyễn Văn An</div>
+          <div class="meta"><span>Hôm qua</span> · <span class="src g">🟢 Google</span></div>
+        </div>
+        <div class="rate"><span class="stars">★★★★☆</span><span class="num">4,0</span></div>
+        <span class="badge b-unanswered">Chưa trả lời</span>
+      </div>
+      <p class="body">Bún bò đậm đà, giá hợp lý. Phục vụ nhanh. Sẽ ghé lại lần sau.</p>
+      <div class="acts">
+        <button class="btn btn-ai" disabled style="opacity:.75;cursor:progress">⏳ Đang soạn…</button>
+        <button class="btn btn-ghost">Trả lời tay</button>
+        <span class="push">Trạng thái loading (mô phỏng gọi POST /draft)</span>
+      </div>
+    </article>
+
+    <!-- ============ CARD 4: 5 sao, ĐÃ trả lời & đăng (posted) ============ -->
+    <article class="rc st-answered" aria-label="Đánh giá của Phạm Thu, 5 sao, đã trả lời">
+      <div class="rc-head">
+        <div class="av" style="background:#16a085">P</div>
+        <div class="rc-id">
+          <div class="name">Phạm Thu Hà</div>
+          <div class="meta"><span>2 ngày trước</span> · <span class="src g">🟢 Google</span></div>
+        </div>
+        <div class="rate"><span class="stars">★★★★★</span><span class="num">5,0</span></div>
+        <span class="badge b-answered">Đã trả lời</span>
+      </div>
+      <p class="body">Ngon nhất khu này! Nước dùng ngọt thanh, chị chủ dễ thương.</p>
+      <div class="reply">
+        <div class="reply-h">✅ Đã đăng lên Google <span class="tag">🤖 AI</span></div>
+        <div class="reply-t">"Cảm ơn chị Hà nhiều lắm! Quán rất vui khi được chị ủng hộ, hẹn gặp lại chị nhé ❤️"</div>
+      </div>
+      <div class="acts">
+        <button class="btn btn-ghost">Xem lại trả lời</button>
+      </div>
+    </article>
+
+    <!-- ============ CARD 5: FACEBOOK comment (rating NULL) → "Bình luận" ============ -->
+    <article class="rc st-unanswered" aria-label="Bình luận của Khách ẩn danh, chưa trả lời">
+      <div class="rc-head">
+        <div class="av" style="background:#8e44ad">?</div>
+        <div class="rc-id">
+          <div class="name anon">Khách ẩn danh</div>
+          <div class="meta"><span>4 ngày trước</span> · <span class="src f">🔵 Facebook</span></div>
+        </div>
+        <span class="comment-chip">💬 Bình luận</span>
+        <span class="badge b-unanswered">Chưa trả lời</span>
+      </div>
+      <p class="body">Quán mở tới mấy giờ vậy shop? Có ship không ạ?</p>
+      <div class="acts">
+        <button class="btn btn-ai">✨ Gợi ý trả lời bằng AI</button>
+        <button class="btn btn-ghost">Trả lời tay</button>
+        <button class="btn btn-ghost">Bỏ qua</button>
+        <span class="push">Bình luận FB không có sao — không tính là review xấu</span>
+      </div>
+    </article>
+
+    <!-- ============ CARD 6: reply COPIED (không đăng được, tự dán) ============ -->
+    <article class="rc st-answered" aria-label="Bình luận của Hoàng Nam, đã sao chép">
+      <div class="rc-head">
+        <div class="av" style="background:#2980b9">H</div>
+        <div class="rc-id">
+          <div class="name">Hoàng Nam</div>
+          <div class="meta"><span>5 ngày trước</span> · <span class="src f">🔵 Facebook</span></div>
+        </div>
+        <span class="comment-chip">💬 Bình luận</span>
+        <span class="badge b-answered">Đã trả lời</span>
+      </div>
+      <p class="body">Cho mình xin menu với giá tham khảo được không ạ?</p>
+      <div class="reply copied">
+        <div class="reply-h">📋 Đã sao chép — bạn tự dán giúp nhé <span class="tag">🤖 AI</span></div>
+        <div class="reply-t">"Chào bạn, quán gửi bạn menu qua tin nhắn nhé. Bún bò từ 40k, các món thêm bạn xem trong ảnh ạ 🙏"</div>
+      </div>
+      <div class="acts">
+        <button class="btn btn-primary">📋 Sao chép lại</button>
+        <button class="btn btn-ghost">Đánh dấu đã đăng</button>
+        <span class="push">Facebook chưa cho đăng tự động → fallback copy</span>
+      </div>
+    </article>
+
+    <a class="df" href="https://deerflow.tech" target="_blank">✦ Created by Deerflow</a>
+  </main>
+</div>
+</body>
+</html>
