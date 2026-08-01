@@ -249,12 +249,23 @@ sequenceDiagram
     alt đăng được
         P-->>API: mode = posted
         API->>DB: Reply.status=posted, Review.status=answered
-    else không đăng được
+    else comment đã bị xóa trên FB (Graph subcode 33)
+        P-->>API: ok=false + REPLY_TARGET_DELETED
+        API->>DB: Reply.status=failed + errorMsg
+        API-->>FE: 502 code=REPLY_TARGET_DELETED (FE hiện "đã bị xóa")
+    else không đăng được (thiếu quyền…)
         P-->>API: mode = copy_fallback + lý do
         API->>DB: Reply.status=copied
         API-->>FE: trả text để chủ quán tự dán
     end
 ```
+
+> **Comment đã bị xóa (2026-08-01):** trả lời một comment đã bị xóa trên Facebook nay
+> cho `Reply.status=failed` với lý do rõ (`REPLY_TARGET_DELETED`), thay vì gộp vào
+> `copy_fallback` như trước (chẳng còn comment để dán tay). Nhận diện qua Graph
+> `error_subcode 33`; các lỗi đăng khác (thiếu quyền…) vẫn là `copy_fallback`. Không
+> dùng đối soát định kỳ để phát hiện comment xóa (sync incremental không biết cái nào
+> biến mất; đối soát đầy đủ tốn Graph API) — bắt lỗi ngay lúc trả lời rẻ hơn.
 
 **Kiểm soát chi phí AI:** kiểm hạn mức **trước** khi gọi LLM, dùng model rẻ (`AI_MODEL`,
 mặc định Claude Haiku), giới hạn `max_tokens`, và **ghi lại mọi lần gọi** vào `AiUsage`.
