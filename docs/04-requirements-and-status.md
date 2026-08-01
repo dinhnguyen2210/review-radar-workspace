@@ -30,9 +30,11 @@ location cho một org là hướng mở rộng, **chưa** làm.
 | Tạm dừng / bật lại kênh mà không mất token | ✅ |
 | Ngắt kết nối: thu hồi token + **giữ row ở trạng thái `revoked`** (KHÔNG xoá row Connection — `Review→Connection` là `onDelete: Restrict`), token bị xoá sạch, giữ lịch sử review | ✅ |
 | Thêm bài viết thứ 2+ của Page đã kết nối, không đăng nhập lại | ✅ |
-| Hiển thị **thông tin bài viết** (nội dung rút gọn, ngày đăng, link, số bình luận đã đồng bộ) | ✅ backend · frontend đang làm |
+| Hiển thị **thông tin bài viết** (nội dung rút gọn, ngày đăng, link, số bình luận đã đồng bộ) | ✅ (FE đã hiện ở hàng kết nối) |
 | Đồng bộ ngay khi vừa kết nối (không chờ cron) | ✅ |
-| Nút "Đồng bộ lại" thủ công | ✅ backend · frontend đang làm |
+| Nút "Đồng bộ lại" thủ công | ✅ (FE 2026-08-01; nút "Làm mới" ở Hộp thư cũng kích sync **mọi** kết nối active rồi refetch — `useSyncAllConnections`) |
+| **Nút ngắt kết nối hiện rõ** trên mỗi hàng (trước ẩn trong menu ⋮) | ✅ 2026-08-01 |
+| **"Ngắt cả Page"** — gỡ toàn bộ bài của một Page cùng lúc (chỉ hiện khi Page >1 bài) | ✅ 2026-08-01 |
 | Hiện **lý do** kênh lỗi trên giao diện | ✅ **2026-07-25** — expose `lastErrorCode` (`SYNC_ERROR_AUTH` \| `SYNC_ERROR_TEMPORARY`), FE dịch theo locale dưới badge "Cần kết nối lại". `lastErrorMsg` (câu VN) vẫn **giữ nội bộ**, KHÔNG expose. Xem C3 trong [06](06-todo-and-backlog.md) |
 
 ### F2 — Hộp thư đánh giá ✅
@@ -41,8 +43,9 @@ location cho một org là hướng mở rộng, **chưa** làm.
 |---|---|
 | Gom Google + Facebook về một danh sách | ✅ |
 | Lọc theo kênh / trạng thái / số sao / chỉ đánh giá xấu | ✅ (lọc phía server) |
-| Lọc theo **bài viết** Facebook | ✅ backend · frontend đang làm |
-| Sắp xếp theo thời gian / số sao / tên khách | ✅ backend · frontend đang làm |
+| Lọc theo **bài viết** Facebook | ✅ |
+| Sắp xếp theo thời gian / số sao / tên khách | ✅ |
+| **Hiện nguồn Page/bài** của mỗi comment (list + chi tiết, kèm link "Xem bài") | ✅ 2026-08-01 — suy từ `review.connectionId`, xem `connectionSourceLabel` |
 | Phân trang ổn định (không nhảy bản ghi) | ✅ tie-breaker `id` |
 | Bỏ qua một đánh giá | ✅ |
 | Trạng thái lọc + trang lưu trong URL (chia sẻ được link) | ✅ |
@@ -57,7 +60,8 @@ location cho một org là hướng mở rộng, **chưa** làm.
 | Chủ quán sửa nháp trước khi đăng | ✅ |
 | Đăng ngược lên Google | ✅ |
 | Đăng ngược lên Facebook (reply vào comment) | ✅ |
-| Fallback "copy để dán tay" khi không đăng được | ✅ `mode: 'copy_fallback'` |
+| Fallback "copy để dán tay" khi không đăng được | ✅ `mode: 'copy_fallback'` → Reply=`copied` |
+| **Comment đã bị xóa trên FB → reply báo lỗi** (không gộp vào copy_fallback) | ✅ 2026-08-01 — `REPLY_TARGET_DELETED`, Reply=`failed`, hiện "Bình luận này đã bị xóa…" |
 | Chặn gọi AI khi hết hạn mức (kiểm **trước** khi gọi LLM) | ✅ |
 | Ghi lại chi phí từng lần gọi AI | ✅ bảng `AiUsage` |
 | Chống prompt-injection từ nội dung đánh giá | ✅ |

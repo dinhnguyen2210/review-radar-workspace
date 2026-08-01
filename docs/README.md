@@ -18,6 +18,7 @@ từng repo cố tình không ôm.
 | 4 | [04-requirements-and-status.md](04-requirements-and-status.md) | Yêu cầu sản phẩm F1–F6, cái nào xong, cái nào chưa |
 | 5 | [05-operations-and-security.md](05-operations-and-security.md) | Deploy, biến môi trường, bảo mật, những thứ **không hoàn tác được** |
 | 6 | [06-todo-and-backlog.md](06-todo-and-backlog.md) | Việc đang làm dở, việc phải làm, việc **cố ý hoãn** |
+| 7 | [07-test-plan.md](07-test-plan.md) | Bản đồ bề mặt cần test (màn hình/endpoint/máy trạng thái/bất biến) + **catalog test case** F1–F6 để dựa vào đó viết test |
 
 ## Review & spec thiết kế (phụ lục, không nằm trong luồng đọc 01–06)
 
