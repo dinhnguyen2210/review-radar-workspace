@@ -11,7 +11,7 @@ và **đợt UX vòng 2 theo review 9 màn hình** ([mục F](#f-đợt-ux-vòng
 
 | # | Việc | Ghi chú |
 |---|---|---|
-| A1 | **Áp 2 migration lên production** | `20260724090000_add_facebook_post_meta`, `20260724093000_add_review_connection_index`. Chạy `npm run prisma:deploy` **từ máy dev/CI, TRƯỚC khi deploy code**, với `DIRECT_URL` production **truyền inline** (`.env` chỉ trỏ staging theo luật ở `DEPLOY.md`) — lệnh mẫu ở `DEPLOY.md` mục "Chuỗi kết nối". Cả hai expand-only ⇒ an toàn với DB đang chạy |
+| A1 | ~~**Áp migration lên production**~~ **XONG 2026-08-01** | `add_facebook_post_meta` + `add_review_connection_index` đã áp từ trước; đợt 2026-08-01 áp nốt `enable_rls_channel_interest` + `add_user_token_version` (chạy `prisma:deploy` với `DIRECT_URL` prod truyền inline). ⚠️ **Cả staging lẫn production đều dính P3018** trên `enable_rls_channel_interest` (policy `channelinterest_org_isolation` đã tồn tại nhưng bản ghi `_prisma_migrations` dở dang) — sửa bằng `prisma migrate resolve --applied <migration>` rồi `deploy` (state DB đã đúng sẵn). Host: staging = `ep-autumn-violet-aolfkb3j`, **production = `ep-restless-thunder-ao2p83n1`**. `migrate status` production nay: "up to date" (18/18). Còn lại: dọn row `finished_at=null` rác trong `_prisma_migrations` (cosmetic) |
 | A2 | **Commit + push** | Backend → frontend → repo workspace (con trỏ submodule). Subrepo push trước, root sau |
 | A3 | ~~Cài Playwright ở máy dev~~ **XONG 2026-07-26** | `npx playwright install chromium` đã chạy; cả 6 spec E2E hiện có đều pass |
 | A4 | Thêm E2E cho luồng "Đồng bộ lại" | Chưa có spec nào mock `POST /connections/:id/sync` (202 + các mã lỗi) |
