@@ -117,3 +117,28 @@ location cho một org là hướng mở rộng, **chưa** làm.
    giảm bằng webhook — xem [06](06-todo-and-backlog.md).
 4. **Hai enum `plan` khác nhau** (`OrgPlan` vs `BillingPlan`) — cố ý, đừng gộp.
 5. **Không tự nâng gói được** trừ khi bật `ALLOW_SELF_UPGRADE=true`.
+
+## 5. Nguyên tắc sản phẩm & UX (đúc kết — đã gộp từ các doc review/advice)
+
+> Phần này gộp phần **cốt lõi** của các tài liệu review/khuyên nay đã xoá:
+> `02-LOI-KHUYEN` (BE), `REVIEW-UI-UX`, `SPEC-review-card`. Chi tiết đầy đủ nằm trong
+> lịch sử git nếu cần tra lại.
+
+**Sản phẩm (định hướng):**
+- **MVP = "một việc làm cực tốt"**: giúp quán không bỏ sót & trả lời review nhanh, lịch sự,
+  đúng tông giọng. Đừng ôm Google + Facebook + Zalo trong v1.
+- **Bán "sự an tâm", không bán "AI".** Chủ quán mua kết quả (không mất khách vì review xấu),
+  không mua công nghệ.
+- **Pricing phải > cost.** Luôn tính chi phí AI/hạ tầng theo org trước khi định giá gói.
+- **Human-in-the-loop bắt buộc:** AI chỉ soạn nháp, người luôn duyệt trước khi đăng.
+
+**UX (đối tượng: chủ quán F&B Việt Nam, KHÔNG rành công nghệ):**
+- **Kim tự tháp hành động**: việc phải làm → chỉ số → đang diễn ra → bối cảnh dài hạn.
+- **Tránh mọi lặp lại**: một thông tin xuất hiện đúng **một** chỗ (điểm TB, tiêu đề trang…).
+- **Ngôn ngữ tích cực, phi-đổ-lỗi**; **empty state** phải kèm hướng dẫn bước tiếp theo;
+  **app shell nhất quán** (sidebar desktop / drawer mobile, không lẫn top-nav).
+
+**Review-card (component hiển thị đánh giá — dùng chung Hộp thư + Dashboard):**
+- **KHÔNG bao giờ render dữ liệu thô của backend ra thẳng UI** — mọi field qua một lớp
+  *format* thuần (dễ test). Một `ReviewCard` duy nhất là "nguồn sự thật", tránh Hộp thư và
+  Dashboard render lệch nhau. Rating `null` (Facebook) → chip "Bình luận"; ≤2 sao → sao đỏ.

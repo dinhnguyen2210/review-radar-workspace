@@ -342,15 +342,12 @@ Khối Xu hướng, không đụng backend. **Hai mục trong kế hoạch cũ �
 Một bản review UX độc lập (9 màn: Đăng nhập, Tổng quan, Hộp thư, Kết nối, Gói & hạn mức,
 Cài đặt, Hướng dẫn, FAQ, Sidebar) chấm theo 4 tiêu chí (tiện lợi · thẩm mỹ · nhất quán ·
 thu hút) và xếp P0/P1/P2. Đây là **vòng tiếp sau đợt E** (E chủ yếu sửa Tổng quan; vòng này
-soi cả app). Ba tài liệu nằm trong `docs/`:
+soi cả app).
 
-- **[REVIEW-UI-UX.md](REVIEW-UI-UX.md)** — review đầy đủ: đánh giá từng màn, 18 mục ưu tiên
-  (§4), lộ trình 4 đợt A–D (§5), điểm số (§6).
-- **[SPEC-review-card.md](SPEC-review-card.md)** — đặc tả **một** component "review card"
-  dùng chung ở Hộp thư + Dashboard, khắc phục đúng 3 lỗi P0 dữ liệu. Enum trong spec đã
-  **đối chiếu khớp 100%** schema (`Review.status`, `Reply.status/source`, `Channel`).
-- **[mockup-hop-thu.html](mockup-hop-thu.html)** / **[mockup-dashboard.html](mockup-dashboard.html)**
-  — bản render tĩnh của card chuẩn trong ngữ cảnh thật (mở bằng trình duyệt).
+> **2026-08-01:** hai doc nguồn `REVIEW-UI-UX.md` (review 9 màn, 18 mục, lộ trình A–D) và
+> `SPEC-review-card.md` (đặc tả component review-card dùng chung) đã **gộp cốt lõi vào**
+> [04 §5](04-requirements-and-status.md) rồi **xoá** — phần theo dõi F.1/F.2 dưới đây vẫn giữ
+> làm bản ghi việc đã làm. Mockup `mockup-hop-thu.html` / `mockup-dashboard.html` còn giữ.
 
 ### F.1. Đối chiếu code 3 lỗi P0 (xác minh 2026-07-31) — **quan trọng: không phải cái nào cũng là bug**
 
@@ -367,8 +364,8 @@ kiểm nguồn:
 
 Các mục P1/P2 còn lại (button trông như disabled, sidebar-vs-topnav ở Hướng dẫn/FAQ, 2 banner
 onboarding chiếm nửa màn, nút "Gợi ý bằng AI" chưa nổi, Google Business thiếu logo, field
-email khoá trông như placeholder, ý nghĩa dot sidebar…) xem bảng 18 mục ở
-[REVIEW-UI-UX §4](REVIEW-UI-UX.md). Lộ trình đề xuất (review §5):
+email khoá trông như placeholder, ý nghĩa dot sidebar…) — bảng 18 mục nằm trong doc
+`REVIEW-UI-UX.md` đã xoá (xem git nếu cần). Lộ trình đề xuất (theo review §5):
 
 - **Đợt A — "Sửa niềm tin"** ✅ **XONG 2026-07-31** (FE `4fc2f96`): 2 bug code thật ở F.1
   (Stars "No rating"→chip "Bình luận"; hạn mức Free 50→30). Mục "ReviewRadar" là seed data,

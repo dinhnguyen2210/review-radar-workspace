@@ -20,13 +20,14 @@ từng repo cố tình không ôm.
 | 6 | [06-todo-and-backlog.md](06-todo-and-backlog.md) | Việc đang làm dở, việc phải làm, việc **cố ý hoãn** |
 | 7 | [07-test-plan.md](07-test-plan.md) | Bản đồ bề mặt cần test (màn hình/endpoint/máy trạng thái/bất biến) + **catalog test case** F1–F6 để dựa vào đó viết test |
 
-## Review & spec thiết kế (phụ lục, không nằm trong luồng đọc 01–06)
+## Phụ lục
 
-| File | Là gì |
-|------|-------|
-| [REVIEW-tai-lieu-kien-truc.md](../REVIEW-tai-lieu-kien-truc.md) | Review kiến trúc (7 tài liệu), xếp P0/P1/P2 — nằm ở gốc workspace. Trạng thái xử lý ở [06 §B](06-todo-and-backlog.md) |
-| [REVIEW-UI-UX.md](REVIEW-UI-UX.md) | Review UI/UX 9 màn hình, 18 mục ưu tiên + lộ trình A–D. Trạng thái xử lý ở [06 §F](06-todo-and-backlog.md) |
-| [SPEC-review-card.md](SPEC-review-card.md) | Đặc tả component "review card" dùng chung (Hộp thư + Dashboard), kèm mockup HTML |
+Các doc **review/spec** đầu dự án (`REVIEW-tai-lieu-kien-truc.md`, `REVIEW-UI-UX.md`,
+`SPEC-review-card.md`) đã hoàn thành vai trò và **được gộp cốt lõi** rồi xoá (2026-08-01):
+nguyên tắc sản phẩm + UX + review-card nay ở [04 §5](04-requirements-and-status.md); trạng
+thái xử lý các đợt vẫn ở [06 §B, §F](06-todo-and-backlog.md). Lịch sử đầy đủ trong git.
+
+Mockup HTML tham khảo còn giữ: `mockup-dashboard.html`, `mockup-hop-thu.html`.
 
 ## Tài liệu gốc trong repo con (không lặp lại ở đây)
 

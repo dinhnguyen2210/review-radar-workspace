@@ -43,6 +43,18 @@ BullMQ **repeatable job** (dedupe theo `repeat.key`, an toàn với nhiều inst
 | Email | Resend |
 | Telegram | Bot dùng chung toàn hệ thống |
 
+### 1.1. Xin quyền API nền tảng (gộp từ `03-API-VERIFICATION` đã xoá)
+
+- **Google Business Profile API** KHÔNG bật là dùng ngay — phải **submit request và chờ
+  Google duyệt** (vài ngày → vài tuần, không cam kết timeline). Điều kiện: có **GBP đã xác
+  minh** (lý tưởng active 60+ ngày), **website doanh nghiệp hợp lệ**, và **use case rõ ràng**
+  ("công cụ giúp F&B quản lý & trả lời review Google Maps"). ⇒ Nộp đơn **sớm**, đừng để chặn.
+- **Facebook**: reviews/ratings API đã **chết** (deprecate Graph v22.0, gọi trả error code 12)
+  ⇒ dùng chiến lược **comment-as-review** (kết nối bằng **URL bài viết**, đọc `/{post-id}/comments`).
+  Cần quyền `pages_read_engagement` (đọc) + `pages_manage_engagement` (đăng reply).
+- Dịch vụ phụ (đăng ký nhanh, không gating): Anthropic (AI), Resend (email — domain `reviewradar.vn`
+  **chưa verify** nên gửi từ `onboarding@resend.dev`), Telegram bot, Upstash Redis, Neon, Railway, Vercel.
+
 ## 2. Biến môi trường backend
 
 Danh sách đầy đủ trong `review-radar-backend/.env.example`.
