@@ -38,7 +38,10 @@ chi phí, cố ý không ràng buộc để không cản việc xoá.
 
 ### `User` — tài khoản đăng nhập
 `email` unique. `passwordHash` **nullable**: null nghĩa là tài khoản chỉ đăng nhập bằng
-Google SSO, không phải "chưa đặt mật khẩu".
+Google SSO, không phải "chưa đặt mật khẩu". `tokenVersion Int @default(0)` — cơ chế **thu
+hồi access token** (JWT stateless, hết hạn 15′): mỗi token nhúng claim `tv` = giá trị lúc ký;
+`JwtStrategy` so `tv` với DB, lệch ⇒ từ chối ngay. Tăng cột này ở sự kiện "giết mọi phiên"
+(phát hiện tái dùng refresh token; sau này đổi mật khẩu / đăng xuất mọi thiết bị).
 
 ### `RefreshToken` — phiên đăng nhập dài hạn
 Access token sống ngắn (15 phút), refresh token sống dài (mặc định 30 ngày).
