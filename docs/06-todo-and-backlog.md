@@ -140,17 +140,23 @@ Chọn nhiều đánh giá 5 sao không nội dung → áp một mẫu (C6) → 
 xem trước từng câu, làm theo lô có giới hạn, và **không** dùng cho đánh giá xấu (những cái
 đó cần người thật đọc).
 
-### C8. Nhắc "chưa trả lời sau X giờ" (SLA) — công S
+### C8. ~~Nhắc "chưa trả lời sau X giờ" (SLA)~~ **XONG 2026-08-02** — công S
 
-Đã có cron, có queue, có `Review.status` và `reviewedAt`. Thêm một cron quét review
-`unanswered` quá X giờ → gửi qua đúng `AlertsWorker` đang dùng. Rẻ vì tái sử dụng toàn bộ
-hạ tầng cảnh báo.
+`AlertsCron.scanOverdueReviews` (mặc định mỗi giờ, env `SLA_ALERT_CRON`) quét review **xấu**
+(`rating ≤ 2`, tự loại FB null) `status='unanswered'` quá `SLA_ALERT_HOURS` (mặc định **24**,
+chốt với chủ dự án) chưa nhắc → enqueue job `sla-reminder` (cùng queue `notifications`, có
+retry). Idempotent qua cột mới `Review.slaAlertSent` (**tách** khỏi `alertSent`); nhắc **1
+lần/review**; đã trả lời trước khi nhắc thì bỏ. `AlertsService.sendSlaReminderAlert`. SLA luôn
+realtime, KHÔNG phụ thuộc `alertMode`.
 
-### C9. Digest hàng ngày thay vì bắn từng cái — công S
+### C9. ~~Digest hàng ngày thay vì bắn từng cái~~ **XONG 2026-08-02** — công S
 
-Hiện mỗi review xấu là một thông báo. Quán đông khách sẽ bị spam. Thêm tuỳ chọn theo org:
-`realtime` (như hiện tại) hoặc `daily` (gom một lần/ngày). Không đổi kiến trúc, chỉ thêm
-cột cấu hình + một cron.
+Thêm cột `Org.alertMode` (`realtime` mặc định | `daily`). Org chọn `daily`: `AlertsWorker.
+handleBadReview` KHÔNG gửi ngay & KHÔNG set `alertSent`; `AlertsCron.sendDailyDigests` (mặc
+định **08:00 giờ VN**, env `DIGEST_CRON`) gom review xấu chưa cảnh báo của org thành **1 bản
+tin** (`AlertsService.sendBadReviewDigest`), gửi rồi mới set `alertSent`; gửi hỏng thì để ngày
+sau gộp lại. Toggle ở FE trong **AlertSettingsCard** (owner). Chốt với chủ dự án: chỉ gom cảnh
+báo review xấu; nhắc SLA (C8) vẫn realtime.
 
 ### C10. Phân loại chủ đề bằng AI — công M–L
 
@@ -165,16 +171,19 @@ rẻ nhất, tách khỏi quota soạn trả lời, và ghi vào `AiUsage` để
 `OrgMember.role` đã có `owner | manager` nhưng **chưa có giao diện mời thành viên**. Quán có
 quản lý ca sẽ cần. Kèm theo: gán đánh giá cho một người xử lý.
 
-### C12. Xuất CSV — công S
+### C12. ~~Xuất CSV~~ **XONG 2026-08-02** — công S
 
-Xuất danh sách đánh giá theo bộ lọc hiện tại. Dùng lại đúng phần lọc/sắp xếp vừa làm ở
-`ListReviewsDto`, chỉ đổi cách render đầu ra.
+`GET /reviews/export` dùng CHUNG `ReviewsService.buildWhere`/`buildOrderBy` với `GET /reviews`
+(bỏ phân trang, cắt 5000 dòng) → chuỗi CSV có **BOM UTF-8** (Excel đọc đúng tiếng Việt), cột
+`Ngày/Kênh/Sao/Khách/Trạng thái/Đã ghim/Nội dung/Trạng thái trả lời`. FE: nút **"Xuất CSV"**
+ở header Hộp thư (`exportReviewsCsv` → Blob → tải; qua Bearer nên không dùng `<a href>` trần).
 
-### C13. Chọn kênh tiếp theo bằng dữ liệu — công S
+### C13. ~~Chọn kênh tiếp theo bằng dữ liệu~~ **XONG 2026-08-02** — công S
 
-Bảng `ChannelInterest` đang thu phiếu "Quan tâm" cho Shopee/Zalo/TikTok mà **chưa ai đọc số
-liệu đó**. Một truy vấn đếm là đủ để quyết định adapter tiếp theo viết cho kênh nào — thay
-vì đoán.
+`GET /channel-interest/stats` (**OwnerGuard**) đếm TỔNG HỢP toàn hệ thống số org quan tâm mỗi
+kênh (`groupBy channel`, `forSystem` bypass RLS; chỉ trả `channel`+`count`, không lộ org nào),
+sắp giảm dần. FE: card **"Nhu cầu kênh sắp ra mắt"** (thanh ngang) ở trang Cài đặt, chỉ hiện
+với owner.
 
 ---
 
