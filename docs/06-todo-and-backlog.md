@@ -128,11 +128,18 @@ Rủi ro phải xử lý: endpoint webhook **public, không có JWT** ⇒ bắt 
 rate limit riêng; vẫn phải **giữ cron làm lưới an toàn** (webhook có thể rớt); Facebook yêu
 cầu trả 200 nhanh, mọi việc nặng phải đẩy vào queue.
 
-### C6. Mẫu câu trả lời nhanh — công S–M
+### C6. ~~Mẫu câu trả lời nhanh~~ **XONG 2026-08-02** — công S–M
 
-Nhiều đánh giá 5 sao không có nội dung ⇒ câu trả lời gần như giống nhau, không đáng tốn
-lượt AI (gói free chỉ có 30 lượt/tháng). Lưu vài mẫu theo org, chèn tên khách, đăng thẳng
-không qua LLM. Tác động trực tiếp tới chi phí — có `AiUsage` để đo trước/sau.
+Mẫu trả lời soạn sẵn theo org, **đăng thẳng KHÔNG qua LLM** (tiết kiệm quota AI cho review 5★
+không nội dung). Đã làm trọn 2 repo:
+- **BE**: model `ReplyTemplate` (orgId, title, content, có RLS+FORCE + policy như bảng org khác —
+  bất biến P1-5; migration `add_reply_template`). Module CRUD `/reply-templates` (JwtAuthGuard,
+  owner+manager): GET/POST/PATCH/DELETE, tối đa **30 mẫu/org** (`REPLY_TEMPLATE_LIMIT`), scope
+  `forOrg`. **KHÔNG đụng luồng reply**: `postReply(finalText)` sẵn có đã set `source='manual'` +
+  không gọi AI/quota. 8 unit test.
+- **FE**: card **"Mẫu trả lời nhanh"** ở Cài đặt (thêm/sửa/xoá, hint `{ten}`); dropdown **"Chèn
+  mẫu"** ở reply-panel → điền nội dung (thay `{ten}` = tên khách, fallback "quý khách") vào ô
+  soạn, rồi đăng qua `POST /reply` như thường. `AiUsage` đo được chênh lệch trước/sau.
 
 ### C7. Trả lời hàng loạt — công M
 
