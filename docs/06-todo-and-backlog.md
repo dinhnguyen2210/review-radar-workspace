@@ -70,26 +70,16 @@ ghim là **trạng thái vuông góc** với đã-trả-lời-hay-chưa.
 > **Chưa làm — test** (chủ dự án hoãn tới khi xong hết code): E2E FE cho nút ghim/filter +
 > smoke live. Chưa commit/push, chưa áp migration lên staging/production.
 
-### C2. Số bình luận thật của bài viết, gồm cả reply ⭐ nên làm — công M
+### C2. Số bình luận thật của bài viết — công M · **(a) XONG 2026-08-02, (b) hoãn**
 
-Hiện tại giao diện hiện `reviewCount` = **số đã đồng bộ về ReviewRadar**. Chủ quán còn muốn
-biết **tổng số bình luận thật trên bài viết** để đối chiếu.
+**(a) Hiển thị tổng số — XONG:** `Connection.postCommentCount Int?` (migration
+`add_connection_comment_count`, expand-only). `FacebookProvider.fetchPostMeta` thêm field
+`comments.summary(true).limit(0)` → `commentCount` (top-level, khớp cái ta đồng bộ); ghi ở
+backfill + lúc connect (chỉ ghi khi lấy được, null giữ số cũ). `ConnectionResponse.postCommentCount`.
+FE: connection row hiện **"X/Y bình luận đã đồng bộ"** (`syncedOfTotal`) khi có tổng, lùi về câu cũ
+khi null. 3 unit test.
 
-Những gì đã kiểm chứng trong code:
-
-- `FacebookProvider.fetchRecentReviews` gọi `/{post-id}/comments` với
-  `fields=id,message,created_time,from{name}`.
-- Graph API mặc định là **`filter=toplevel`** ⇒ **hiện chỉ đồng bộ bình luận gốc, KHÔNG
-  lấy reply lồng bên trong**. Đây là điều chủ quán đang không biết.
-
-Hai việc tách bạch, đừng làm lẫn:
-
-**(a) Chỉ hiển thị tổng số** — rẻ, ít rủi ro:
-thêm `summary=true` vào request comments ⇒ Graph trả `summary.total_count`. Lưu vào cột mới
-`Connection.postCommentCount Int?`, cập nhật trong đúng bước backfill đã có. Giao diện hiện
-"8/12 bình luận đã đồng bộ" — chủ quán thấy ngay là còn thiếu.
-
-**(b) Đồng bộ luôn cả reply** (`filter=stream`) — ⚠️ **có bẫy nghiêm trọng**:
+**(b) Đồng bộ luôn cả reply** (`filter=stream`) — ⚠️ **VẪN HOÃN (bẫy nghiêm trọng)**:
 
 > Với `filter=stream`, **reply do chính Page đăng cũng là một comment** — bao gồm **chính
 > câu trả lời mà ReviewRadar vừa đăng** ở F4. Nó sẽ quay lại hộp thư như một "đánh giá mới",
@@ -116,18 +106,19 @@ Param `q` (≤100) trong `ListReviewsDto` → `ReviewsService.buildWhere` thêm 
 (debounce 400ms, lưu vào URL `q`, reset trang về 1). Khi dữ liệu lớn có thể nâng GIN trigram
 (`pg_trgm`) sau — chưa cần ở quy mô MVP.
 
-### C5. Webhook Facebook thay cho polling 15 phút — công L, giá trị cao
+### C5. ~~Webhook Facebook thay cho polling 15 phút~~ **XONG (code) 2026-08-02** — công L
 
-Hiện độ trễ tối đa 15 phút (`SYNC_CRON`), trừ khi bấm "Đồng bộ lại". Facebook Graph có
-webhook cho field `feed` của Page ⇒ bình luận mới bắn về gần như tức thì.
+`GET/POST /api/webhooks/facebook` (public, `ApiExcludeController` — hợp đồng với FB, không vào
+openapi/FE). GET trả `hub.challenge` khi `hub.verify_token` khớp env `FB_WEBHOOK_VERIFY_TOKEN`.
+POST verify chữ ký `X-Hub-Signature-256` bằng HMAC(`FB_APP_SECRET`) trên **rawBody** (bật
+`rawBody:true` ở main.ts) → rút `post_id` từ event `feed`/`comment`/`add` → tìm Connection FB
+active khớp `externalId` → `enqueueSyncConnection` (job `sync-connection` sẵn có, dedup). Trả 200
+nhanh; cron 15' vẫn là **lưới an toàn**. 12 unit test (verify chữ ký, extract, handle).
 
-Thuận lợi sẵn có: `FB_APP_SECRET` đã có trong env để verify chữ ký `X-Hub-Signature-256`;
-hạ tầng queue đã có sẵn — webhook chỉ cần **enqueue đúng job `sync-connection` đang dùng**,
-không phải viết đường xử lý mới.
-
-Rủi ro phải xử lý: endpoint webhook **public, không có JWT** ⇒ bắt buộc verify chữ ký và
-rate limit riêng; vẫn phải **giữ cron làm lưới an toàn** (webhook có thể rớt); Facebook yêu
-cầu trả 200 nhanh, mọi việc nặng phải đẩy vào queue.
+> **⚠️ Còn bước OPS (chủ dự án làm, không phải code):** trong Facebook App Dashboard đăng ký
+> callback URL `https://<backend>/api/webhooks/facebook` + `FB_WEBHOOK_VERIFY_TOKEN`, rồi
+> **subscribe Page vào field `feed`**. Chưa làm bước này thì webhook chưa nhận sự kiện (vẫn chạy
+> nhờ cron). Không test end-to-end được ở máy dev (cần FB gọi vào) — mới verify bằng unit test.
 
 ### C6. ~~Mẫu câu trả lời nhanh~~ **XONG 2026-08-02** — công S–M
 
@@ -171,13 +162,17 @@ tin** (`AlertsService.sendBadReviewDigest`), gửi rồi mới set `alertSent`; 
 sau gộp lại. Toggle ở FE trong **AlertSettingsCard** (owner). Chốt với chủ dự án: chỉ gom cảnh
 báo review xấu; nhắc SLA (C8) vẫn realtime.
 
-### C10. Phân loại chủ đề bằng AI — công M–L
+### C10. ~~Phân loại chủ đề bằng AI~~ **XONG 2026-08-02** — công M–L
 
-Gắn nhãn mỗi đánh giá (món ăn / phục vụ / giá / không gian / giao hàng) để dashboard trả lời
-được "tháng này khách phàn nàn gì nhiều nhất" — đây mới là thứ đổi được cách vận hành quán.
-
-Cân nhắc chi phí: phân loại **mọi** review sẽ ăn quota. Hướng rẻ: chạy nền theo lô bằng model
-rẻ nhất, tách khỏi quota soạn trả lời, và ghi vào `AiUsage` để theo dõi.
+7 nhãn cố định `food/service/price/ambience/delivery/hygiene/other` (chốt với chủ dự án). Schema
+`Review.topics String[]` + `topicsAt DateTime?` (migration `add_review_topics`, expand-only).
+`ClassificationCron` (env `CLASSIFY_CRON`, mặc định 10') quét review CÓ nội dung mà `topicsAt` null,
+gọi `AiService.classifyTopics` (model rẻ `CLASSIFY_MODEL`/`AI_MODEL`, trả mảng JSON đã `sanitizeTopics`),
+ghi `AiUsage` qua `recordClassificationUsage` — **TÁCH khỏi quota reply** (không tăng `aiQuotaUsed`).
+Lỗi AI → không set `topicsAt` (thử lại). `GET /dashboard/topics` đếm nhãn theo org (giảm dần).
+FE: chips nhãn ở pane chi tiết review + card **"Chủ đề nổi bật"** ở Dashboard (tự ẩn khi chưa có).
+`ReviewResponse.topics`. 18 unit test (sanitize, classifyBatch, topicStats). Nội dung rỗng → đánh
+dấu đã xử lý không tốn AI.
 
 ### C11. Mời thành viên / phân quyền — công M
 
