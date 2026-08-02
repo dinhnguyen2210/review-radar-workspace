@@ -108,12 +108,13 @@ phân biệt được **mất quyền / phải kết nối lại** vs **nền t�
 `lastErrorMsg` (VN, đã làm sạch) vẫn giữ nội bộ cho cảnh báo Telegram/email — KHÔNG expose ra
 API (tránh rủi ro lộ raw error). Xem [03 §3.4](03-business-flows.md).
 
-### C4. Tìm kiếm toàn văn trong hộp thư — công M
+### C4. ~~Tìm kiếm toàn văn trong hộp thư~~ **XONG 2026-08-02** — công M
 
-Lọc theo kênh/sao/trạng thái/bài viết đã có, nhưng không tìm được "khách nào nhắc tới món
-bún bò". Với quy mô MVP, `ILIKE '%từ khoá%'` trên `content` + `authorName` là đủ; khi dữ
-liệu lớn thì chuyển sang index GIN trigram (`pg_trgm`) hoặc `tsvector`. Nhớ giữ tie-breaker
-`id` để phân trang vẫn ổn định.
+Param `q` (≤100) trong `ListReviewsDto` → `ReviewsService.buildWhere` thêm `OR` ILIKE
+(`contains` + `mode:'insensitive'`) trên `content` **và** `authorName`, AND với các bộ lọc khác;
+áp cho cả `GET /reviews/export` (C12). Tie-breaker `id` giữ nguyên. FE: ô tìm kiếm ở thanh lọc
+(debounce 400ms, lưu vào URL `q`, reset trang về 1). Khi dữ liệu lớn có thể nâng GIN trigram
+(`pg_trgm`) sau — chưa cần ở quy mô MVP.
 
 ### C5. Webhook Facebook thay cho polling 15 phút — công L, giá trị cao
 
@@ -141,11 +142,16 @@ không nội dung). Đã làm trọn 2 repo:
   mẫu"** ở reply-panel → điền nội dung (thay `{ten}` = tên khách, fallback "quý khách") vào ô
   soạn, rồi đăng qua `POST /reply` như thường. `AiUsage` đo được chênh lệch trước/sau.
 
-### C7. Trả lời hàng loạt — công M
+### C7. ~~Trả lời hàng loạt~~ **XONG 2026-08-02** — công M
 
-Chọn nhiều đánh giá 5 sao không nội dung → áp một mẫu (C6) → đăng loạt qua queue. Bắt buộc:
-xem trước từng câu, làm theo lô có giới hạn, và **không** dùng cho đánh giá xấu (những cái
-đó cần người thật đọc).
+Chốt phạm vi với chủ dự án: **chỉ review 5★ KHÔNG nội dung**. `POST /reviews/bulk-reply`
+(`BulkReplyDto { items: [{ reviewId, text }] }`, **1–20 mục**): xử lý tuần tự, mỗi review một
+kết quả (`posted`/`copied`/`ineligible`/`failed`), 1 lỗi không hỏng cả lô. **Backend TỰ chặn**
+review không đủ điều kiện (chỉ đăng khi `rating===5` + `content` rỗng + `unanswered`) ⇒ dù FE gửi
+nhầm review xấu cũng không bị trả lời. Đăng qua đúng luồng `postReply` (`source='manual'`, không
+tốn AI). FE: chế độ chọn (checkbox ở dòng đủ điều kiện) + thanh `BulkReplyBar` chọn mẫu (C6) →
+**xem trước từng câu** (đã điền `{ten}`) → đăng loạt → toast tổng kết. 6 unit test (đã cân nhắc
+queue nhưng lô ≤20 nên xử lý đồng bộ đơn giản hơn, cho kết quả từng mục ngay).
 
 ### C8. ~~Nhắc "chưa trả lời sau X giờ" (SLA)~~ **XONG 2026-08-02** — công S
 
