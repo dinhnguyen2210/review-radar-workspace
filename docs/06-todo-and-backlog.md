@@ -44,24 +44,31 @@ và **đợt UX vòng 2 theo review 9 màn hình** ([mục F](#f-đợt-ux-vòng
 Đánh giá dựa trên code thật. **Công**: S = vài giờ, M = 1–2 ngày, L = nhiều ngày.
 **Giá trị**: đứng từ góc nhìn chủ quán.
 
-### C1. Ghim bình luận quan trọng ⭐ nên làm sớm — công S
+### C1. ~~Ghim bình luận quan trọng~~ **XONG 2026-08-02** — công S
 
 Chủ quán muốn đánh dấu vài bình luận cần theo dõi (khách khiếu nại, khách VIP, phản hồi
-lặp lại nhiều lần).
+lặp lại nhiều lần). Đã làm trọn cả 2 repo (contract sync đầy đủ, `pinnedAt` vào `openapi.json`
++ `api.gen.ts`):
 
-Cách làm rẻ nhất, khớp với schema hiện tại:
+- **BE**: `Review.pinnedAt DateTime?` (nullable ⇒ **expand-only**; migration
+  `add_review_pinned_at` — ADD COLUMN + `@@index([orgId, pinnedAt Desc)]`). `DateTime` thay
+  `Boolean` để biết *ghim lúc nào* + sắp ghim mới nhất trước (cùng triết lý `toneConfiguredAt`).
+  `PATCH /reviews/:id/pin` `{ pinned: boolean }` (đối xứng `/ignore`) — đặt/xoá `pinnedAt`,
+  **KHÔNG đụng status**. `ListReviewsDto.pinned="true"` (where `pinnedAt not null`). Thứ tự
+  **mặc định** thêm một bậc: `pinnedAt desc NULLS LAST` → `status → rating → reviewedAt`
+  (ghim chỉ nổi ở mặc định; có `sortBy` tường minh thì cột đó thắng). `ReviewResponse.pinnedAt`.
+  6 unit test mới, `npm test` 336/336 pass.
+- **FE**: `pinReview()` + hook `usePinReview` (invalidate `["reviews"]`+`["review",id]`, có
+  toast); nút **sao** trên từng dòng Hộp thư (`review-list-item` — sibling của nút chọn dòng,
+  không lồng button) + nút sao ở header pane chi tiết (dùng được trên mobile); filter **"Đã ghim"**
+  cạnh "Chỉ đánh giá xấu". i18n vi+en (`pin/unpin/pinnedOnly/pinnedToast/...`), parity 1016/1016.
+  typecheck + lint + build sạch.
 
-- Thêm `Review.pinnedAt DateTime?` (nullable ⇒ **expand-only**, an toàn). Dùng `DateTime`
-  thay vì `Boolean` để biết luôn *ghim lúc nào* và sắp xếp ghim mới nhất lên trước — cùng
-  triết lý với `toneConfiguredAt`.
-- `PATCH /reviews/:id/pin` `{ pinned: boolean }`, đối xứng với `/reviews/:id/ignore` đã có.
-- Query param `pinned=true` trong `ListReviewsDto`, và thứ tự mặc định thêm một bậc:
-  **ghim lên trước** → rồi mới tới `status → rating → reviewedAt`.
-- Index: `@@index([orgId, pinnedAt(sort: Desc)])` nếu bộ lọc "chỉ xem ghim" được dùng nhiều.
-- Frontend: nút ghim trên từng dòng + một filter "Đã ghim" cạnh các filter sẵn có.
+**Bẫy đã giữ đúng:** không gộp "ghim" vào `Review.status` (`unanswered/answered/ignored`) —
+ghim là **trạng thái vuông góc** với đã-trả-lời-hay-chưa.
 
-**Bẫy cần tránh:** đừng gộp "ghim" vào `Review.status` (đang là `unanswered/answered/ignored`).
-Ghim là **trạng thái vuông góc** với đã-trả-lời-hay-chưa; nhét chung sẽ mất thông tin.
+> **Chưa làm — test** (chủ dự án hoãn tới khi xong hết code): E2E FE cho nút ghim/filter +
+> smoke live. Chưa commit/push, chưa áp migration lên staging/production.
 
 ### C2. Số bình luận thật của bài viết, gồm cả reply ⭐ nên làm — công M
 
