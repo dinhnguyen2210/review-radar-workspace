@@ -67,8 +67,11 @@ lặp lại nhiều lần). Đã làm trọn cả 2 repo (contract sync đầy �
 **Bẫy đã giữ đúng:** không gộp "ghim" vào `Review.status` (`unanswered/answered/ignored`) —
 ghim là **trạng thái vuông góc** với đã-trả-lời-hay-chưa.
 
-> **Chưa làm — test** (chủ dự án hoãn tới khi xong hết code): E2E FE cho nút ghim/filter +
-> smoke live. Chưa commit/push, chưa áp migration lên staging/production.
+> **Test E2E FE — XONG 2026-08-02**: `e2e/reviews-features.spec.ts` (C1 ghim, C4 tìm kiếm, C12
+> xuất CSV, C10 chip chủ đề), `reviews-bulk-reply.spec.ts` (C7), `settings-features.spec.ts` (C6
+> mẫu, C9 chế độ cảnh báo, C13 số liệu kênh), `dashboard-topics.spec.ts` (C10 card),
+> `connections-comment-count.spec.ts` (C2a). Playwright mock offline; **19/19 spec pass**. Còn
+> lại: **smoke live** (cần môi trường thật) vẫn hoãn.
 
 ### C2. Số bình luận thật của bài viết — công M · **(a) XONG 2026-08-02, (b) hoãn**
 
