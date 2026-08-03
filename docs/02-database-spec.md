@@ -58,11 +58,31 @@ Access token sống ngắn (15 phút), refresh token sống dài (mặc định 
 |---|---|
 | `tone` | Tông giọng AI: `friendly` \| `formal`, mặc định `friendly` |
 | `toneConfiguredAt` | Mốc chủ quán **chủ động bấm lưu**. Không suy "đã cấu hình" từ `tone` — mọi org đều có tone mặc định, suy vậy thì bước onboarding luôn hiện DONE sai |
-| `plan` | `free` \| `basic` \| `pro` (**không** phải `BillingPlan`) |
+| `plan` | Chuỗi gói. Về **kiểu** là `OrgPlan` (`free`\|`basic`\|`pro`) nhưng ở tầng lưu trữ giữ **hợp** của cả hai enum: đổi gói qua billing ghi thẳng `BillingPlan` (`free`\|`pro`\|`business`) vào đây. Xem bảng ánh xạ ngay dưới |
 | `aiQuotaUsed` | Số câu AI đã dùng trong tháng |
 | `aiQuotaResetAt` | Mốc reset gần nhất. Có **lazy reset**: đọc quota mà mốc cũ hơn 00:00 ngày 1 (giờ VN) thì reset trước — chống việc cron 00:00 bị miss vì deploy/restart khiến org bị giữ quota cũ nguyên tháng |
 | `alertEmail` | null ⇒ fallback về email owner |
 | `telegramChatId` | Chat id **theo org** (bot thì dùng chung toàn hệ thống) |
+
+#### Gói & hạn mức — ánh xạ `OrgPlan` ⇄ `BillingPlan` (P2-2)
+
+Hai enum `plan` **cố ý khác nhau** và **cùng tên** ⇒ bẫy trộn lẫn. `Org.plan` giữ hợp của
+cả hai tập tên; nguồn DUY NHẤT của thứ bậc + hạn mức là `src/billing/plans.ts` (`PLANS`).
+Đổi ở đây phải đồng bộ file đó (và ngược lại):
+
+| `Org.plan` (key) | Thuộc enum | Rank | Hạn mức AI/tháng |
+|---|---|---|---|
+| `free` | OrgPlan **và** BillingPlan | 0 | 30 |
+| `basic` | chỉ OrgPlan | 1 | 300 |
+| `pro` | OrgPlan **và** BillingPlan (trùng tên) | 2 | 1500 |
+| `business` | chỉ BillingPlan | 3 | 5000 |
+
+- `ChangePlanDto` chỉ nhận `BillingPlan` (`free`\|`pro`\|`business`); `basic` là gói cũ/seed
+  của OrgPlan, không bán qua billing.
+- Gói lạ trong `Org.plan` (dữ liệu cũ/sai) ⇒ `aiQuotaFor`/`planRank` **fail-closed về `free`**
+  (không cho quota cao bất ngờ).
+- Mọi so sánh gói phải qua `plans.ts` (`aiQuotaFor` / `planRank` / `isKnownPlan`) — **đừng**
+  rải chuỗi `plan === 'pro'` khắp code.
 
 ### `OrgMember` — quan hệ người ↔ quán
 `role`: `owner` \| `manager`. Unique `[userId, orgId]`.
@@ -224,6 +244,9 @@ của Neon (`neondb_owner`) có **BYPASSRLS** ⇒ nối bằng nó là RLS coi n
 
 - **Không có bảng subscription/payment.** `Org.plan` chỉ là chuỗi, không `planExpiresAt`,
   không lịch sử thanh toán. Hoãn tới khi chốt mô hình giá — thiết kế sớm dễ sai.
-- **Không có audit log** ai sửa gì.
-- Jest hiện **chưa phủ RLS** — kiểm bằng `verify:rls` thủ công (đã gồm cả phép kiểm bất biến
-  "có `orgId` ⇒ có RLS", xem §5). Đưa `verify:rls` vào CI vẫn còn tồn đọng (B2).
+- ~~**Không có audit log**~~ **ĐÃ CÓ (P0-4, 2026-08-03)**: bảng `AuditLog` ghi hành động nhạy
+  cảm (connect/disconnect kênh, đăng trả lời, đổi settings) — best-effort, RLS+FORCE, metadata
+  không nhạy cảm. Chưa có endpoint đọc log (để làm khi cần màn "Nhật ký hoạt động").
+- ~~Jest chưa phủ RLS~~ **ĐÃ vào CI (B2, 2026-08-03)**: job `rls` chạy `verify:rls` trên
+  Postgres throwaway bằng role `app_user` hạn chế (superuser bỏ qua RLS nên phải role hạn chế).
+  Gồm cả phép kiểm bất biến "có `orgId` ⇒ có RLS+FORCE" (xem §5).
