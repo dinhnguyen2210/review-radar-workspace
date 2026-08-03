@@ -32,7 +32,7 @@ và **đợt UX vòng 2 theo review 9 màn hình** ([mục F](#f-đợt-ux-vòng
 | B2 | Jest chưa phủ RLS (đưa `verify:rls` vào CI) | `verify:rls` đã thêm phép kiểm **bất biến** "mọi bảng `orgId` (trừ allowlist `OrgMember`) đều RLS+FORCE" (P1-5) — PASS 6/6 staging. Còn lại: chạy tự động trong CI thay vì tay |
 | B3 | Frontend không có unit test | Chỉ có lint + typecheck + Playwright E2E |
 | B4 | `npm audit` còn lỗ hổng cần nâng major | uuid/googleapis, `@nestjs/schedule`, `@nestjs/core`, Next 15/16 — làm riêng, có kiểm thử |
-| B5 | Không có audit log | Cố ý hoãn |
+| B5 | ~~Không có audit log~~ **XONG 2026-08-03 (P0-4)** | Bảng `AuditLog` (orgId + userId + action + target + metadata JSON, RLS+FORCE như bảng org khác) + `AuditService.record()` **best-effort** (ghi log lỗi KHÔNG chặn hành động chính). Ghi ở tầng controller (nơi có `AuthUser`) cho 4 nhóm: `connection.connect` (dán tay + OAuth FB + OAuth Google), `connection.disconnect`, `reply.post` (metadata `mode`, KHÔNG ghi nội dung), `org.settings.update` (chỉ ghi TÊN field, không ghi giá trị). Migration `add_audit_log` expand-only, **chưa áp DB** (owner áp như A1). Chưa có endpoint đọc log — để làm khi cần màn "Nhật ký hoạt động". 3 unit test, 398/398 pass |
 | B6 | Không có bảng subscription/payment | Cố ý hoãn tới khi chốt mô hình giá |
 | B7 | OAuth `state`/CSRF, refresh+revoke JWT, CSP nonce | Cố ý hoãn — xem [05 §8](05-operations-and-security.md) |
 | B9 | ~~i18n lỗi backend (Phase 1–3)~~ **XONG 2026-07-25** | Lỗi nghiệp vụ (`code`+`params`), lỗi validate (`fields[]`), và lỗi sync đã lưu (`lastErrorCode`, kèm hiện lý do ra UI — feature C3) đều đã i18n. Xem [03 §3.4](03-business-flows.md). Migration `add_connection_last_error_code` đã apply DB. |
