@@ -166,7 +166,7 @@ SSRF của webpack qua `overrides`.
 | Việc | Vì sao hoãn |
 |---|---|
 | Cookie httpOnly thay Bearer/localStorage | FE/BE khác domain ⇒ cookie cross-site, mở lại CSRF. Chỉ xét lại khi về cùng domain cha |
-| OAuth `state` / chống CSRF cho luồng OAuth | Cần session store |
+| ~~OAuth `state` / chống CSRF cho luồng OAuth~~ **XONG 2026-08-03 (P0-3)** | Cả 3 luồng (FB connect, Google connect, Google login) đã ký JWT `state` (typ + nonce + hạn 5'); nay thêm lớp **dùng-một-lần**: callback INSERT nonceHash vào bảng `OAuthUsedNonce`, lần hai đụng khoá chính (P2002) ⇒ TỪ CHỐI ⇒ state hợp lệ bị rò không replay lại được. Không cần session store: replay-detection lúc tiêu thụ. Còn hạn chế cố hữu: luồng login cookieless nên `state` không ràng buộc trình duyệt nạn nhân — dùng-một-lần là mức bảo vệ tốt nhất khi chưa có cookie |
 | Refresh + thu hồi JWT access token | Access token 15 phút hiện không revoke được giữa chừng |
 | CSP nonce (bỏ `'unsafe-inline'`) | Cần đổi cách render |
 | Nâng major để vá `npm audit` còn lại (uuid/googleapis, `@nestjs/schedule`, `@nestjs/core`, Next 15/16) | Rủi ro vỡ, làm riêng có kiểm thử |

@@ -82,15 +82,20 @@ backfill + lúc connect (chỉ ghi khi lấy được, null giữ số cũ). `Co
 FE: connection row hiện **"X/Y bình luận đã đồng bộ"** (`syncedOfTotal`) khi có tổng, lùi về câu cũ
 khi null. 3 unit test.
 
-**(b) Đồng bộ luôn cả reply** (`filter=stream`) — ⚠️ **VẪN HOÃN (bẫy nghiêm trọng)**:
+**(b) Đồng bộ luôn cả reply** (`filter=stream`) — 🚫 **CHỐT KHÔNG LÀM (chủ dự án 2026-08-03)**:
 
-> Với `filter=stream`, **reply do chính Page đăng cũng là một comment** — bao gồm **chính
-> câu trả lời mà ReviewRadar vừa đăng** ở F4. Nó sẽ quay lại hộp thư như một "đánh giá mới",
-> AI lại soạn trả lời cho câu trả lời của chính mình. Vòng lặp tự sinh nội dung.
+Chủ dự án quyết định **không đồng bộ reply** vào hộp thư. Hộp thư chỉ chứa *bình luận của
+khách* (đánh giá cần xử lý); câu trả lời của chính quán không phải thứ cần quản lý ở đây. Bỏ
+hướng này cũng tránh luôn cái bẫy nghiêm trọng bên dưới, nên **không mở lại trừ khi đổi quyết định**.
 
-Bắt buộc nếu làm (b): lấy thêm `from{id}` và **bỏ qua mọi comment có `from.id === pageId`**.
-Cần test hồi quy riêng cho đúng tình huống này. Cân nhắc thêm cột `parentExternalId` trên
-`Review` để hiển thị dạng cây thay vì danh sách phẳng.
+> Vì sao hướng này nguy hiểm (ghi lại để không ai "khôi phục" nhầm): với `filter=stream`,
+> **reply do chính Page đăng cũng là một comment** — bao gồm **chính câu trả lời mà ReviewRadar
+> vừa đăng** ở F4. Nó sẽ quay lại hộp thư như một "đánh giá mới", AI lại soạn trả lời cho câu
+> trả lời của chính mình. Vòng lặp tự sinh nội dung.
+
+Nếu về sau đổi ý mà vẫn muốn làm: bắt buộc lấy thêm `from{id}` và **bỏ qua mọi comment có
+`from.id === pageId`**, kèm test hồi quy riêng cho đúng tình huống này, và cân nhắc thêm cột
+`parentExternalId` trên `Review` để hiển thị dạng cây thay vì danh sách phẳng.
 
 ### C3. ~~Hiện lý do kênh chết ra giao diện~~ **XONG 2026-07-25** (kèm i18n Phase 3)
 
@@ -177,10 +182,58 @@ FE: chips nhãn ở pane chi tiết review + card **"Chủ đề nổi bật"** 
 `ReviewResponse.topics`. 18 unit test (sanitize, classifyBatch, topicStats). Nội dung rỗng → đánh
 dấu đã xử lý không tốn AI.
 
-### C11. Mời thành viên / phân quyền — công M
+### C11. Mời thành viên / phân quyền — công M · **CHỈ MÔ TẢ, CHƯA LÀM (chốt 2026-08-03)**
 
-`OrgMember.role` đã có `owner | manager` nhưng **chưa có giao diện mời thành viên**. Quán có
-quản lý ca sẽ cần. Kèm theo: gán đánh giá cho một người xử lý.
+> Chủ dự án yêu cầu **mô tả rõ chức năng để chốt phạm vi trước, chưa code**. Phần dưới là đặc
+> tả để khi bắt tay vào làm không phải nghĩ lại; **chưa có dòng code nào**.
+
+**Vấn đề.** Hiện mỗi org chỉ có đúng một người dùng thao tác: người đăng ký trở thành
+`OrgMember` với `role='owner'`. Schema đã có sẵn `OrgMember.role` (`owner | manager`) và
+`@@unique([userId, orgId])`, nhưng **không có đường nào để đưa người thứ hai vào org** — quán
+có quản lý ca / nhiều nhân viên trực đánh giá không dùng chung được một tài khoản mà không chia
+sẻ mật khẩu. `OwnerGuard` đã phân biệt owner với thành viên thường ở tầng route; cái thiếu là
+(1) mời người vào org và (2) một khái niệm "ai phụ trách đánh giá này".
+
+**Phạm vi đề xuất (2 phần, có thể tách 2 đợt):**
+
+**Phần 1 — Mời thành viên & phân quyền (lõi C11).**
+- **Vai trò**: giữ đúng 2 mức đã có, không phát minh thêm:
+  - `owner` — toàn quyền: kết nối/ngắt kênh, đổi cài đặt org, gói & thanh toán, **quản lý thành
+    viên** (mời/đổi vai trò/gỡ). Là các route đang sau `OwnerGuard`.
+  - `manager` — vận hành hằng ngày: xem hộp thư, soạn/đăng trả lời, ghim, xuất CSV. **Không**
+    đụng cài đặt org, gói, kết nối, hay thành viên.
+- **Mời bằng email** (không cần người được mời có sẵn tài khoản):
+  - Model mới `OrgInvite { id, orgId, email, role, tokenHash, expiresAt, acceptedAt?, invitedByUserId, createdAt }`
+    — token thô gửi qua email, **lưu hash** (giống `RefreshToken`); có RLS+FORCE + policy như
+    mọi bảng có `orgId` (bất biến P1-5). Hết hạn ví dụ 7 ngày; `@@unique([orgId, email])` để
+    không mời trùng.
+  - `POST /org/members/invite {email, role}` (OwnerGuard) → tạo invite + gửi email (tái dùng
+    hạ tầng Resend của F5) chứa link `.../accept-invite?token=…`.
+  - `POST /org/members/accept {token}`:
+    - Người **chưa có tài khoản** → đăng ký (đặt mật khẩu) rồi gắn `OrgMember`.
+    - Người **đã có tài khoản** (đang đăng nhập) → chỉ gắn `OrgMember(role)` cho org đó.
+    - ⚠️ **Bẫy đa-tenant phải chốt trước khi code**: toàn hệ thống hiện coi *1 user = 1 org*
+      (`auth.service` lấy `findFirst OrgMember where userId` để dựng `app.current_org_id`; JWT
+      chỉ mang một `orgId`). Cho một user thuộc **nhiều** org đòi cơ chế **chọn/đổi org đang
+      xem** (org switcher + orgId trong JWT/refresh theo phiên). Nếu chưa muốn mở hộp đó: giới
+      hạn v1 = **một user chỉ thuộc một org** (accept vào org thứ hai → từ chối với thông báo
+      rõ). Khuyến nghị v1 chọn cách giới hạn này để không phải đụng luồng phiên đăng nhập.
+  - `GET /org/members` (OwnerGuard) liệt kê thành viên + lời mời đang treo; `PATCH /org/members/:userId {role}`
+    đổi vai trò; `DELETE /org/members/:userId` gỡ (chặn tự gỡ owner cuối cùng — org phải luôn có ≥1 owner).
+- **FE**: card "Thành viên" trong Cài đặt (chỉ owner thấy): danh sách thành viên + vai trò,
+  form mời, nút đổi vai trò/gỡ; trang `/accept-invite` công khai nhận token. i18n song ngữ.
+
+**Phần 2 — Gán đánh giá cho người xử lý (tuỳ chọn, đi kèm).**
+- `Review.assigneeId String?` (nullable ⇒ expand-only; FK tới `User`, `onDelete: SetNull`).
+  Cột này **vuông góc** với `status` (giống `pinnedAt`) — gán ≠ đã trả lời.
+- `PATCH /reviews/:id/assign {userId | null}` (chỉ nhận user thuộc cùng org).
+- `ListReviewsDto.assigneeId` để lọc "đánh giá của tôi"; `ReviewResponse.assignee { id, name }`.
+- FE: chip người phụ trách + bộ lọc "Được giao cho tôi" ở Hộp thư.
+
+**Ràng buộc phải giữ:** vai trò chỉ 2 mức đã có (đừng thêm enum mới); mọi bảng mới có `orgId`
+phải RLS+FORCE (P1-5); `assigneeId` không được nhập vào `status`; contract sync đầy đủ nếu đổi
+shape API (`openapi.json` → `api.gen.ts`). **Quyết định treo cho chủ dự án trước khi code:**
+v1 giới hạn 1-user-1-org hay mở multi-org ngay (ảnh hưởng lớn tới luồng đăng nhập/JWT).
 
 ### C12. ~~Xuất CSV~~ **XONG 2026-08-02** — công S
 
