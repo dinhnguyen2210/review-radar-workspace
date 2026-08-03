@@ -121,13 +121,14 @@ Postgres. **E2E offline** chặn hết ở tầng HTTP (`page.route`). **Jest** 
 | REV-3 | có kết nối active | bấm "Làm mới" | kích sync mọi kết nối + refetch | E2E/MAN | ⬜ |
 | REV-4 | review bất kỳ | bấm "Bỏ qua" | `status=ignored`, rời danh sách "cần làm" | BE | ⬜ |
 | REV-5 | mobile | chọn review | mở pane chi tiết, trả focus khi đóng | E2E | ⬜ |
+| REV-6 | comment FB (rating null) | mở `/reviews` + lọc kênh FB | chip **"Bình luận"** thay sao (không render sao); nguồn Page·bài; `?channel=facebook` gửi lên server | E2E | ✅ |
 
 ### F3/F4 — Soạn & đăng trả lời
 | ID | Tiền đề | Bước | Kỳ vọng | Loại | Có? |
 |----|---------|------|---------|------|-----|
 | RPL-1 | review chưa trả lời | sinh nháp AI → sửa → đăng | Reply=posted, Review=answered | E2E | ✅ |
 | RPL-2 | provider không đăng được (thiếu quyền) | đăng | Reply=copied + text để dán tay | BE | ⬜ |
-| RPL-3 | **comment đã xóa trên FB** | đăng | Reply=**failed** + "Bình luận này đã bị xóa…" (`REPLY_TARGET_DELETED`) | BE | ✅ |
+| RPL-3 | **comment đã xóa trên FB** | đăng | Reply=**failed** + "Bình luận này đã bị xóa…" (`REPLY_TARGET_DELETED`) | BE·E2E | ✅ |
 | RPL-4 | Graph subcode≠33 (permission) | đăng | KHÔNG nhận nhầm là đã xóa → copy_fallback | BE | ✅ |
 | RPL-5 | hết quota AI | sinh nháp | 402 `BILLING_AI_QUOTA_EXCEEDED` | BE/E2E | ⬜ |
 | RPL-6 | reply lỗi trước đó | mở lại review | hiện trạng thái `failed` + errorMsg cố định | E2E | ⬜ |
@@ -136,8 +137,9 @@ Postgres. **E2E offline** chặn hết ở tầng HTTP (`page.route`). **Jest** 
 | ID | Tiền đề | Bước | Kỳ vọng | Loại | Có? |
 |----|---------|------|---------|------|-----|
 | ALT-1 | review mới rating ≤2 (Google) | sync | enqueue `bad-review`, gửi TG/email | BE | ⬜ |
-| ALT-2 | review FB (rating null) | sync | **KHÔNG** cảnh báo | BE | ⬜ |
+| ALT-2 | review FB (rating null) | sync | **KHÔNG** cảnh báo | BE | ✅ |
 | ALT-3 | tất cả kênh gửi fail | worker | ném lỗi để BullMQ retry, `alertSent` vẫn false | BE | ⬜ |
+| ALT-4 | comment FB tiêu cực + org bật `alertOnComments` (P2-4) | phân loại nền | enqueue `bad-review`; opt-out / đã `alertSent` / `rating≠null` → **KHÔNG** | BE | ✅ |
 
 ### F6 — Dashboard
 | ID | Tiền đề | Bước | Kỳ vọng | Loại | Có? |
