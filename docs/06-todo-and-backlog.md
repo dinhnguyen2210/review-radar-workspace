@@ -196,8 +196,16 @@ dấu đã xử lý không tốn AI.
 > 19 test BE mới (431/431 pass). FE: card "Thành viên" ở Cài đặt (owner) + trang công khai
 > `/accept-invite` + i18n song ngữ (parity 1131/1131). typecheck+lint+unit+build sạch.
 >
-> **Phần 2 (gán đánh giá cho người xử lý — `Review.assigneeId`) HOÃN** (chủ dự án chọn chỉ Phần 1
-> trước). Đặc tả dưới đây giữ nguyên cho Phần 2 + tham chiếu.
+> **Phần 2 (gán đánh giá cho người xử lý) XONG 2026-08-04.** BE: `Review.assigneeId` (nullable,
+> FK User onDelete SetNull, migration `add_review_assignee` — **CHƯA áp DB**, expand-only) VUÔNG GÓC
+> với status; `PATCH /reviews/:id/assign {assigneeId|null}` (kiểm assignee thuộc org, không thì
+> `REVIEW_ASSIGNEE_NOT_IN_ORG`); `ListReviewsDto.assigneeId` để lọc; `ReviewResponse.assignee
+> {id,name}` trên MỌI endpoint trả review (include dùng chung). Contract §3.6 + sync đủ; 4 test mới
+> (435/435). FE: chip người phụ trách + control giao trong pane chi tiết (owner chọn bất kỳ thành
+> viên qua `GET /org/members`; manager "Giao cho tôi"/"Bỏ giao" self-serve — không cần danh sách) +
+> filter **"Được giao cho tôi"** (`?assignee=me` → userId của mình) ở Hộp thư + i18n song ngữ
+> (1140/1140). typecheck (bắt fixture E2E thiếu `assignee` — đúng tác dụng types sinh) + lint + unit
+> + build sạch.
 
 > Chủ dự án yêu cầu **mô tả rõ chức năng để chốt phạm vi trước, chưa code**. Phần dưới là đặc
 > tả gốc (Phần 1 nay đã theo phương án giới hạn hơn: chỉ mời email chưa có tài khoản).
