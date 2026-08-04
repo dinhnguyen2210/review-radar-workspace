@@ -182,10 +182,25 @@ FE: chips nhãn ở pane chi tiết review + card **"Chủ đề nổi bật"** 
 `ReviewResponse.topics`. 18 unit test (sanitize, classifyBatch, topicStats). Nội dung rỗng → đánh
 dấu đã xử lý không tốn AI.
 
-### C11. Mời thành viên / phân quyền — công M · **CHỈ MÔ TẢ, CHƯA LÀM (chốt 2026-08-03)**
+### C11. Mời thành viên / phân quyền — công M · **PHẦN 1 XONG 2026-08-04** (Phần 2 hoãn)
+
+> **Phần 1 (mời & phân quyền) đã làm trọn 2 repo 2026-08-04** theo phương án v1 **1-user-1-org**
+> (chủ dự án chốt). BE: model `OrgInvite` (RLS+FORCE, migration `add_org_invite` — **CHƯA áp DB**,
+> owner áp bằng `prisma:deploy`), module `members` với `GET /org/members`, `POST /org/members/invites`,
+> `DELETE /org/members/invites/:id`, `PATCH/DELETE /org/members/:userId`, và luồng CÔNG KHAI
+> `GET /org/members/invites/lookup` + `POST /org/members/accept` (`AuthService.acceptInvite` tạo tài
+> khoản mới + auto-login, claim lời mời nguyên tử chống double-accept). Chốt an toàn: **chỉ mời được
+> email CHƯA có tài khoản** — vừa giữ 1-user-1-org (người nhận luôn tạo tài khoản mới ⇒ chỉ thuộc 1
+> org, không đụng JWT/đổi-org) vừa chặn đường "chiếm tài khoản cũ" bằng link mời. Gỡ thành viên thu
+> hồi luôn phiên (`revokeAllForUser`); chặn gỡ/hạ owner cuối. Contract §13 + openapi/types sync đủ.
+> 19 test BE mới (431/431 pass). FE: card "Thành viên" ở Cài đặt (owner) + trang công khai
+> `/accept-invite` + i18n song ngữ (parity 1131/1131). typecheck+lint+unit+build sạch.
+>
+> **Phần 2 (gán đánh giá cho người xử lý — `Review.assigneeId`) HOÃN** (chủ dự án chọn chỉ Phần 1
+> trước). Đặc tả dưới đây giữ nguyên cho Phần 2 + tham chiếu.
 
 > Chủ dự án yêu cầu **mô tả rõ chức năng để chốt phạm vi trước, chưa code**. Phần dưới là đặc
-> tả để khi bắt tay vào làm không phải nghĩ lại; **chưa có dòng code nào**.
+> tả gốc (Phần 1 nay đã theo phương án giới hạn hơn: chỉ mời email chưa có tài khoản).
 
 **Vấn đề.** Hiện mỗi org chỉ có đúng một người dùng thao tác: người đăng ký trở thành
 `OrgMember` với `role='owner'`. Schema đã có sẵn `OrgMember.role` (`owner | manager`) và
