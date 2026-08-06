@@ -20,7 +20,7 @@ và **đợt UX vòng 2 theo review 9 màn hình** ([mục F](#f-đợt-ux-vòng
 | A7 | ~~**Chạy `frontend-reviewer` soát cả loạt E**~~ **XONG 2026-08-01** | Review một lượt cả loạt E0–E4 + UX A–D + spec e2e mới → **Approve, 0 finding 🔴/🟠**, chỉ 2 mục 🟡 đã sửa ngay (FE `f6e05eb`): #1 xoá tàn dư promo "✦ ReviewRadar" ở đáy sidebar (lặp thương hiệu); #2 topbar account menu + mobile drawer thêm Esc/focus-trap/trả-focus. Kiểm chứng: typecheck+lint sạch, E2E 8/8, i18n parity 1003/1003, contract E4 khớp. Kết quả: `review_output/REVIEW-frontend-2026-08-01.html` (tick 70 mục) |
 | A8 | ~~**Chốt quy trình agent cho các đợt sau**~~ **CHỐT 2026-08-01** | **Quyết định: làm thẳng từ phiên root, KHÔNG spawn agent** (builder hay reviewer) trừ khi chủ dự án yêu cầu rõ. Đã sửa `CLAUDE.md` (mục "Per-repo agents") cho khớp — hết mâu thuẫn với cấu hình phiên. Các agent trong `.claude/agents/` vẫn giữ để dùng khi được yêu cầu (vd A7 chạy `frontend-reviewer`) |
 | A9 | ~~Đổi `.env` backend sang staging~~ **KHÔNG CẦN — đã đúng từ đầu** | Chủ dự án xác nhận 2026-07-26: `DATABASE_URL` + `DIRECT_URL` trong `review-radar-backend/.env` **đang trỏ nhánh staging**, không phải production. ⚠️ Đừng suy ra môi trường từ hình dạng chuỗi: `.env` dùng `app_user` qua pooler + `neondb_owner` direct — *giống công thức production* nên rất dễ kết luận sai (đã kết luận sai một lần trong phiên 2026-07-26). Cách duy nhất chắc chắn: so host với `DATABASE_URL` trên Railway dashboard. Chuỗi production **không** nằm trong repo lẫn `.env` |
-| A11 | ⚠️ **Đối soát + áp migration còn pending trên DB (chủ dự án chạy)** | Nhiều migration expand-only sinh ra sau mốc A1 (2026-08-01, prod 18/18). **Trạng thái áp KHÔNG chắc từ repo** — ghi chép phiên cho thấy owner đã áp rời rạc `add_oauth_used_nonce`/`add_audit_log`/`add_sentiment_and_comment_alerts` và cả `add_org_invite`/`add_review_assignee` (C11), nhưng **`add_review_pinned_at`, `add_sla_and_alert_mode`, `add_reply_template`, `add_review_topics`, `add_connection_comment_count` chưa rõ**. **Cách duy nhất chắc chắn: chạy `prisma migrate status` trên cả prod (`ep-restless-thunder-ao2p83n1`) và staging (`ep-autumn-violet-aolfkb3j`)** rồi `npm run prisma:deploy` phần thực sự pending (`DIRECT_URL` truyền inline). Coi chừng P3018 như A1 (`prisma migrate resolve --applied <migration>` nếu object đã tồn tại). Migration nào chưa áp thì tính năng tương ứng (C1 ghim / C6 mẫu / C8 SLA / C9 digest / C10 chủ đề) lỗi trên live. Mục tiêu: `migrate status` = up to date cả 2 môi trường |
+| A11 | ~~**Đối soát + áp migration còn pending trên DB**~~ **XONG 2026-08-06 (theo báo cáo chủ dự án)** | Chủ dự án đã chạy `prisma migrate deploy` trên **cả staging (`ep-autumn-violet-aolfkb3j`) và production (`ep-restless-thunder-ao2p83n1`)** → loạt expand-only còn treo (`add_review_pinned_at`, `add_sla_and_alert_mode`, `add_reply_template`, `add_review_topics`, `add_connection_comment_count`) coi như đã áp. Toàn bộ 28 migration trong repo giờ nằm trên cả 2 DB. **Bằng chứng đóng cửa còn lại (xác nhận bằng mắt như A5):** `prisma migrate status` = "up to date" cả 2 môi trường + 4 sanity check live (ghim review, tạo mẫu trả lời nhanh, mở khối chủ đề Dashboard, không lỗi 500). Repo có sẵn `npm run prisma:status` (read-only, in host) để tái kiểm. Nếu gặp P3018 như A1 → `prisma migrate resolve --applied <migration>` |
 | A10 | **Phát hiện từ test live A5 (2026-08-01)** — 4 vấn đề chủ dự án báo, đã chốt hướng | **#1 nút "làm mới" (Đánh giá) không kéo comment mới** → ✅ FE `c27e652`: nay kích sync mọi kết nối active rồi refetch 3/8/15s (`useSyncAllConnections`). **#2 nút xóa kết nối khó thấy (trong menu ⋮)** → ✅ FE `033366e`: đưa ra nút thùng rác hiện rõ. **#3 chưa có "xóa cả Page"** → ✅ FE `033366e`: thêm nút + dialog (xóa song song từng bài, chỉ hiện khi Page >1 bài). **#4 comment bị xóa trên FB** → ✅ **XONG 2026-08-01 theo hướng REPLY-TIME** (chủ dự án đổi ý, KHÔNG dùng đối soát định kỳ): thay vì quét đánh dấu "đã xóa", bắt lỗi lúc TRẢ LỜI — trả lời một comment đã bị xóa nay cho reply **`status='failed'`** với lý do rõ, thay vì `copied` + đánh dấu "answered" như cũ. BE `aa0d860`: `facebook.provider.postReply` nhận diện Graph `error_subcode 33` → `errorCode REPLY_TARGET_DELETED`; `replies.service` ném đúng code → reply `failed`. FE `2af35b0`: bản dịch `errors.REPLY_TARGET_DELETED` (vi+en). Lý do bỏ đối soát: sync incremental (`fetchRecentReviews` truyền `since`) không biết comment nào biến mất; đối soát đầy đủ tốn FB API — reply-time rẻ hơn và đúng vào lúc người dùng thực sự cần biết. 4 unit test mới, build+330 test pass. **Đã deploy (Vercel + Railway auto-deploy) + #4 NGHIỆM THU chức năng trên live 2026-08-01** (chủ dự án xóa comment thật rồi trả lời → hiện đúng "Bình luận này đã bị xóa…"). Verify deploy về sau: `curl <backend>/api/health` trả `commit` SHA; smoke live `npm run test:live` (env `LIVE_*`) |
 
 ---
@@ -186,8 +186,8 @@ dấu đã xử lý không tốn AI.
 ### C11. Mời thành viên / phân quyền — công M · **XONG cả 2 phần 2026-08-04**
 
 > **Phần 1 (mời & phân quyền) đã làm trọn 2 repo 2026-08-04** theo phương án v1 **1-user-1-org**
-> (chủ dự án chốt). BE: model `OrgInvite` (RLS+FORCE, migration `add_org_invite` — **CHƯA áp DB**,
-> owner áp bằng `prisma:deploy`), module `members` với `GET /org/members`, `POST /org/members/invites`,
+> (chủ dự án chốt). BE: model `OrgInvite` (RLS+FORCE, migration `add_org_invite` — **đã áp DB 2026-08-06**,
+> cùng đợt A11), module `members` với `GET /org/members`, `POST /org/members/invites`,
 > `DELETE /org/members/invites/:id`, `PATCH/DELETE /org/members/:userId`, và luồng CÔNG KHAI
 > `GET /org/members/invites/lookup` + `POST /org/members/accept` (`AuthService.acceptInvite` tạo tài
 > khoản mới + auto-login, claim lời mời nguyên tử chống double-accept). Chốt an toàn: **chỉ mời được
@@ -198,7 +198,7 @@ dấu đã xử lý không tốn AI.
 > `/accept-invite` + i18n song ngữ (parity 1131/1131). typecheck+lint+unit+build sạch.
 >
 > **Phần 2 (gán đánh giá cho người xử lý) XONG 2026-08-04.** BE: `Review.assigneeId` (nullable,
-> FK User onDelete SetNull, migration `add_review_assignee` — **CHƯA áp DB**, expand-only) VUÔNG GÓC
+> FK User onDelete SetNull, migration `add_review_assignee` — **đã áp DB 2026-08-06** (đợt A11), expand-only) VUÔNG GÓC
 > với status; `PATCH /reviews/:id/assign {assigneeId|null}` (kiểm assignee thuộc org, không thì
 > `REVIEW_ASSIGNEE_NOT_IN_ORG`); `ListReviewsDto.assigneeId` để lọc; `ReviewResponse.assignee
 > {id,name}` trên MỌI endpoint trả review (include dùng chung). Contract §3.6 + sync đủ; 4 test mới
@@ -284,9 +284,9 @@ Sau đó (giảm chi phí + giữ chân):  C6 → C9 → C4            ✅ xong
 Khi có khách thật:                 C11 ✅ xong · B5 (audit log) ✅ xong · B6 (thanh toán) ⏸ hoãn
 ```
 
-> **Trạng thái 2026-08-05:** C1–C13 đã XONG hết (C2(b) chốt không làm; C11 cả 2 phần xong).
-> Nút thắt còn lại KHÔNG phải code mà là **ops**: (1) áp loạt migration mới lên DB — xem
-> [A11](#a-việc-đang-dở-ngay-bây-giờ); (2) đăng ký webhook FB ([C5](#c5-webhook-facebook-thay-cho-polling-15-phút--xong-code-2026-08-02--công-l));
+> **Trạng thái 2026-08-06:** C1–C13 đã XONG hết (C2(b) chốt không làm; C11 cả 2 phần xong).
+> Nút thắt còn lại KHÔNG phải code mà là **ops**: (1) ~~áp loạt migration mới lên DB~~ **XONG 2026-08-06**
+> — chủ dự án đã `migrate deploy` cả staging+prod ([A11](#a-việc-đang-dở-ngay-bây-giờ)); (2) đăng ký webhook FB ([C5](#c5-webhook-facebook-thay-cho-polling-15-phút--xong-code-2026-08-02--công-l));
 > (3) kiểm thật trên live ([A5](#a-việc-đang-dở-ngay-bây-giờ)). Nợ kỹ thuật còn lại (B4 residual,
 > B6, B7) đều **cố ý hoãn**.
 
