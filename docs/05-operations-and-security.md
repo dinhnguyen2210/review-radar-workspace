@@ -178,3 +178,19 @@ SSRF của webpack qua `overrides`.
 - `GET /api/health/ready` để phân biệt "app sống" với "app sống nhưng DB/Redis chết".
 - Sau khi FORCE RLS, Prisma Studio bằng role app **không thấy row nào** là đúng — cần
   `app.bypass_rls='on'`, không phải mất dữ liệu.
+
+## 10. Sai lệch review được chấp nhận — KHÔNG sửa (đã chốt)
+
+Các mục dưới đây bị checklist review gắn cờ 🟠/🔴 nhưng là **quyết định có chủ đích**, không phải
+nợ cần vá. Ghi lại ở đây để **lần review sau không cân nhắc lại**. Trong file review
+(`review_output/REVIEW-full-*.html`) chúng **không tick** mà đánh dấu **`✋ CHỐT: KHÔNG SỬA`**
+trỏ về mục §10 này (`REVIEW_WAIVED`).
+
+| Mục | Quyết định | Vì sao / tham chiếu |
+|---|---|---|
+| **19-0** ESLint + Prettier gate ở CI | Không thêm cho backend | BE **cố ý** không có config lint/format — "match by hand" (CLAUDE.md cả 2 repo). FE đã có `prettier` + `next lint` (CI chạy lint). Không dựng gate format cứng ở BE để tránh định dạng lại hàng loạt/ồn. Xét lại khi có nhiều người cùng commit. |
+| **20-0** Response khớp 100% `CONTRACT-API.md` | Bất biến phải giữ, **không** phải task đóng một lần | CI drift-check (`types:gen` diff `api.gen.ts`) + e2e endpoint phủ phần cơ học; "khớp 100%" là ràng buộc mỗi lần đổi API (dùng PR template mới), không tick "xong" được. |
+| **20-4** Version hoá API + changelog | Hoãn | MVP hiện một khách kỹ thuật, chưa có breaking change công khai. Dựng versioning khi có client ngoài tiêu thụ API. |
+| **22-0** CI đỏ **chặn** merge | Không ép cứng được | GitHub Free private không bật required-status-check (xem §5.1). Giữ **CI-as-signal**: CI đỏ thì không merge (kỷ luật, không phải cổng). |
+| **22-3** Tự chạy `migrate deploy` lúc deploy | **Cố ý thủ công** | `prisma migrate deploy` **treo** trong start command Railway (CLAUDE.md). Migration áp từ dev/CI bằng `npm run prisma:deploy` (qua `DIRECT_URL`) **trước** khi deploy — xem §0, §4. |
+| **24-1** CORS/redirect_uri/OAuth domain production | Việc **OPS**, không phải code | Cấu hình trên Railway env + Google/Meta console (§2, §4, §1.1). Không kiểm chứng được từ code trong repo. |
