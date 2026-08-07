@@ -271,7 +271,7 @@
 // - REVIEW_STATE: các mục ĐẠT, id = "<chỉ số group>-<chỉ số item>" theo thứ tự trong DATA (đều tính từ 0).
 //   Vd: { "0-0": true, "0-2": true } = group đầu tiên, item 1 và 3 đạt.
 // Tick nhúng ở đây hiển thị ngay khi mở file; tick tay thêm trên trình duyệt chỉ lưu localStorage (không ghi ngược vào file).
-const REVIEW_META = { date: "2026-08-07", scope: "full", note: "Merge full: BE @5419813 (APPROVE) + FE @b47ece9 (WARNING). Nhóm be lấy từ bản backend, nhóm fe từ bản frontend, nhóm both = AND của hai bản. C11 assignee, i18n error-code parity, B4 npm audit, A11 migration. + 2026-08-07: triển khai §8 Testing — thêm FE client.test.ts (401), BE e2e endpoint review, coverageThreshold + vitest vào CI." };
+const REVIEW_META = { date: "2026-08-07", scope: "full", note: "Merge full: BE @5419813 (APPROVE) + FE @b47ece9 (WARNING). Nhóm be lấy từ bản backend, nhóm fe từ bản frontend, nhóm both = AND của hai bản. C11 assignee, i18n error-code parity, B4 npm audit, A11 migration. + 2026-08-07: triển khai §8 Testing — thêm FE client.test.ts (401), BE e2e endpoint review, coverageThreshold + vitest vào CI. + Rà finding: tick 15-2/3/4,16-3,18-5,19-3,24-2 (đã xác minh phía sở hữu, trước bị AND 'both' bỏ oan) + fix 20-2 (thêm PR template 2 repo). Còn treo theo QUYẾT ĐỊNH dự án: 19-0 (BE không dùng ESLint/Prettier), 20-0/20-4, 22-0/22-3 (GitHub Free/Railway migrate thủ công), 24-1 (ops)." };
 const REVIEW_STATE = {
   // ===== Nhóm BE (lấy từ bản backend-reviewer @5419813) =====
   // 1.1 Kiến trúc & Module
@@ -294,10 +294,14 @@ const REVIEW_STATE = {
   "13-0": true, "13-1": true, "13-2": true, "13-3": true, "13-4": true,
   // 3.3 Kiểm soát truy cập & Input
   "14-0": true, "14-1": true, "14-2": true, "14-3": true,
-  // 4.1 Performance Backend (16-3 dashboard.service chưa đọc -> không tick)
-  "16-0": true, "16-1": true, "16-2": true, "16-4": true,
-  // 5. Database & Prisma (18-5 atomic $transaction chưa xác minh -> không tick)
-  "18-0": true, "18-1": true, "18-2": true, "18-3": true, "18-4": true, "18-6": true, "18-7": true,
+  // 4.1 Performance Backend — 16-3 XÁC MINH 2026-08-07: DashboardService.stats gom
+  // count/aggregate chạy SONG SONG bằng Promise.all (tổng hợp phía DB, không tính
+  // lại nặng từng request); topicStats gom app-side nhưng có chú thích quy mô MVP.
+  "16-0": true, "16-1": true, "16-2": true, "16-3": true, "16-4": true,
+  // 5. Database & Prisma — 18-5 XÁC MINH 2026-08-07: RepliesService bọc update
+  // Review + Reply trong prisma.txForOrg (nguyên tử theo org/RLS) ở cả nhánh
+  // 'posted' lẫn 'copy_fallback'; AuthService dùng $transaction cho register/invite.
+  "18-0": true, "18-1": true, "18-2": true, "18-3": true, "18-4": true, "18-5": true, "18-6": true, "18-7": true,
   // 10. Logging & Monitoring
   "23-0": true, "23-1": true, "23-2": true, "23-3": true,
 
@@ -334,12 +338,24 @@ const REVIEW_STATE = {
   "33-0": true, "33-1": true, "33-2": true, "33-3": true, "33-4": true,
 
   // ===== Nhóm BOTH (AND của hai bản — chỉ tick khi cả BE lẫn FE cùng khẳng định) =====
-  // 3.4 Security Dữ liệu & Bí mật — BE{0-4} ∩ FE{0,1} = 0,1
-  "15-0": true, "15-1": true,
-  // 6. Convention — BE{1,2,3,4,5} ∩ FE{1,2,4,5} = 1,2,4,5 (19-0 Prettier chưa gate CI -> không tick, xem finding 🟠)
-  "19-1": true, "19-2": true, "19-4": true, "19-5": true,
-  // 7. API Contract & Type-drift — BE{0,1,2,3} ∩ FE{1,3} = 1,3
-  "20-1": true, "20-3": true,
+  // 3.4 Security Dữ liệu & Bí mật — 2026-08-07 xác minh phía BE (15-2/3/4 vốn là
+  // mục backend-only, bị AND "both" bỏ oan giống §8): 15-2 mật khẩu băm bcrypt
+  // (auth.service `bcrypt.hash(...,10)` + compare); 15-3 response đi qua
+  // ConnectionsService.toPublic() LOẠI token mã hoá, reviews dùng select tường minh;
+  // 15-4 /health chỉ trả status/db/commit(7 ký tự)/ts — không lộ env/version chi tiết.
+  "15-0": true, "15-1": true, "15-2": true, "15-3": true, "15-4": true,
+  // 6. Convention — thêm 19-3 (XÁC MINH 2026-08-07: module NestJS chia theo domain
+  // auth/reviews/connections/replies/ai/alerts/dashboard — mục backend-only bị AND bỏ).
+  // 19-0 (🟠) VẪN không tick: backend CỐ Ý không có ESLint/Prettier ("match by hand"
+  // theo CLAUDE.md) nên không có gate format ở CI — chấp nhận theo quyết định dự án,
+  // không tự ý thêm config ngược lại chủ trương.
+  "19-1": true, "19-2": true, "19-3": true, "19-4": true, "19-5": true,
+  // 7. API Contract & Type-drift — thêm 20-2 (FIX 2026-08-07: thêm
+  // .github/pull_request_template.md ở CẢ 2 repo, có mục bắt buộc nhắc đồng bộ
+  // contract cả 2 repo + docs khi đổi shape API). 20-0 (🔴) giữ nguyên không tick:
+  // "khớp 100% CONTRACT-API.md" là mục kiểm chứng liên tục — CI drift-check
+  // (types:gen) + e2e mới phủ phần cơ học, nhưng không thể khẳng định 100% từ code.
+  "20-1": true, "20-2": true, "20-3": true,
   // 8. Testing — ĐÃ TRIỂN KHAI 2026-08-07 (phiên root, không qua reviewer).
   // Các mục testing vốn thuộc HẲN một phía (0-5 backend, 6 frontend, 7 hạ tầng CI),
   // nên AND "both" cho ra ∅ là giả tạo. Sau khi bổ sung/kiểm chứng test thật thì tick
@@ -356,8 +372,11 @@ const REVIEW_STATE = {
   "21-5": true, "21-6": true, "21-7": true,
   // 9. CI/CD — BE{1,2,3,4} ∩ FE{0,1,2,4} = 1,2,4
   "22-1": true, "22-2": true, "22-4": true,
-  // 11.1 Deploy & Env — BE{0,1,2} ∩ FE{0} = 0
-  "24-0": true,
+  // 11.1 Deploy & Env — thêm 24-2 (XÁC MINH 2026-08-07: main.ts `app.set('trust proxy', 1)`
+  // — 1 hop Railway, lấy IP thật cho ThrottlerGuard/log, không tin toàn chuỗi XFF).
+  // 24-1 (🟠) giữ không tick: cấu hình CORS/redirect_uri/OAuth domain production là
+  // việc OPS trên Railway/Google Console, không kiểm được từ code trong repo.
+  "24-0": true, "24-2": true,
 };
 
 // r=🔴 chặn merge · a=🟠 nên sửa · y=🟡 tốt nếu có
