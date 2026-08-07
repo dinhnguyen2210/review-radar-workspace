@@ -26,6 +26,8 @@
 
 ## 0. 🔴 KHẨN — Rotate mật khẩu DB (đã lộ trong git history 2026-07-09)
 
+> ✅ **XONG 2026-08-08** (chủ dự án báo): đã reset password Neon + cập nhật `DATABASE_URL`+`DIRECT_URL` trên Railway; `ENCRYPTION_KEY` giữ nguyên. Các ô dưới để lại làm tham chiếu quy trình.
+>
 > Mật khẩu DB từng xuất hiện trong chat/history → coi như đã lộ. Làm việc này **TRƯỚC** mọi thứ, vì các bước sau đều cần chuỗi kết nối mới.
 >
 > ⚠️ **Không hoàn tác (`05` §7):** rotate mật khẩu DB bắt buộc cập nhật ĐỒNG THỜI `DATABASE_URL` (Railway) **và** `DIRECT_URL`. Sót một cái → app hoặc migration chết.
@@ -112,6 +114,8 @@ DIRECT_URL="<chuỗi-DIRECT-staging-mới>" \
 
 ## 2. 🔴 Đăng ký webhook Facebook [C5] — thoát khỏi polling 15'
 
+> 📖 **Hướng dẫn chi tiết từng bước (khuyến nghị dùng):** [`HUONG-DAN-cua-2-webhook-facebook.md`](HUONG-DAN-cua-2-webhook-facebook.md) — có bảng lỗi thường gặp + bước gắn từng Page qua Graph API. Phần dưới là bản tóm tắt.
+>
 > Code webhook đã XONG (endpoint `GET/POST /api/webhooks/facebook`, verify token + HMAC chữ ký + 12 unit test). **Chưa làm** bước OPS ở Meta App Dashboard → FB chưa gọi vào → hệ thống vẫn dựa vào cron 15'.
 >
 > Endpoint hoạt động thế nào (để hiểu khi debug):
