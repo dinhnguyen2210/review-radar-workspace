@@ -14,9 +14,10 @@
 > **Stack thật:** Frontend Next.js (App Router) · Backend NestJS + Prisma · JWT + Google OAuth · 2 repo riêng, giao tiếp REST.
 
 ## Cách dùng
-- Mỗi mục đánh dấu: `[ ]` chưa kiểm / `[x]` đạt / `[!]` có lỗi cần sửa.
+- Mỗi mục đánh dấu: `[ ]` chưa kiểm / `[x]` đạt / `[!]` có lỗi cần sửa / `[~]` ✋ **CHỐT: KHÔNG SỬA** (sai lệch được chấp nhận có chủ đích).
 - Mức độ: 🔴 **Chặn merge** (blocker) · 🟠 **Nên sửa** · 🟡 **Tốt nếu có**.
 - Cột "Xem ở đâu" chỉ ra file/thư mục cần soi trong repo.
+- **Sai lệch được chấp nhận:** mục là quyết định có chủ đích (không phải nợ cần vá) thì ghi vào doc dự án (vd `docs/05 §10`) rồi trong bản HTML clone thêm vào `REVIEW_WAIVED` (trỏ về doc). Render badge `✋ CHỐT: KHÔNG SỬA`, đếm là đã giải quyết ⇒ lần review sau khỏi cân nhắc lại.
 
 ---
 

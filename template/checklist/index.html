@@ -155,6 +155,12 @@
   .lvl-red{background:var(--red-bg); color:var(--red)}
   .lvl-amber{background:var(--amber-bg); color:#b5710a}
   .lvl-yellow{background:var(--yellow-bg); color:#8a7000}
+  /* Sai lệch được chấp nhận (CHỐT: KHÔNG SỬA) — không line-through, badge xám trung tính */
+  .lvl-waived{background:#e2e8f0; color:#475569}
+  .item.waived{background:#f8fafc}
+  .item.waived .item-text{color:var(--muted)}
+  .item.waived .item-note{color:#64748b}
+  .cb-waived{width:21px; height:21px; display:grid; place-items:center; font-size:15px; flex-shrink:0; margin-top:1px}
   .item-note{display:block; font-size:12.5px; color:var(--muted); margin-top:3px}
   .item-note code{background:var(--teal-50); color:var(--teal-700); padding:1px 6px; border-radius:5px; font-size:12px}
   .hidden{display:none !important}
@@ -270,9 +276,14 @@
 // - REVIEW_META: { date:"2026-07-11", scope:"backend"|"frontend"|"full", note:"review PR #12" }
 // - REVIEW_STATE: các mục ĐẠT, id = "<chỉ số group>-<chỉ số item>" theo thứ tự trong DATA (đều tính từ 0).
 //   Vd: { "0-0": true, "0-2": true } = group đầu tiên, item 1 và 3 đạt.
+// - REVIEW_WAIVED: các mục là SAI LỆCH ĐƯỢC CHẤP NHẬN — quyết định có chủ đích, KHÔNG phải nợ cần vá.
+//   Dạng { "22-0": "lý do ngắn + tham chiếu doc", ... }. Render badge "✋ CHỐT: KHÔNG SỬA" (không
+//   checkbox) và ĐẾM là đã giải quyết ⇒ không còn là finding mở, lần review sau khỏi cân nhắc lại.
+//   Bắt buộc ghi quyết định vào doc dự án (vd docs/05 §10) rồi trỏ tới trong lý do; đừng chỉ waive suông.
 // Tick nhúng ở đây hiển thị ngay khi mở file; tick tay thêm trên trình duyệt chỉ lưu localStorage (không ghi ngược vào file).
 const REVIEW_META = { date: "", scope: "", note: "" };
 const REVIEW_STATE = {};
+const REVIEW_WAIVED = {};
 
 // r=🔴 chặn merge · a=🟠 nên sửa · y=🟡 tốt nếu có
 // Nội dung đồng bộ 1:1 với CHECKLIST-AUDIT.md (+ backend/, frontend/, other/) — sửa ở đó trước rồi cập nhật lại đây.
@@ -583,24 +594,36 @@ function build(){
     group.items.forEach((it, ii) => {
       const [lvl, text, note] = it;
       const id = idOf(gi, ii);
+      const waived = REVIEW_WAIVED[id];   // sai lệch được chấp nhận (CHỐT: KHÔNG SỬA)
       const done = !!state[id];
       const row = document.createElement("label");
-      row.className = "item" + (done ? " done" : "");
+      row.className = "item" + (done ? " done" : "") + (waived ? " waived" : "");
       row.dataset.lvl = lvl;
-      row.dataset.text = (text + " " + (note||"")).toLowerCase();
-      row.innerHTML = `
-        <input type="checkbox" class="cb" ${done?"checked":""} aria-label="Đánh dấu đạt" />
-        <span class="item-body">
-          <span class="item-text"><span class="lvl ${LVL[lvl].cls}">${LVL[lvl].badge}</span>${text}</span>
-          ${note?`<span class="item-note">xem <code>${note}</code></span>`:""}
-        </span>`;
-      row.querySelector(".cb").addEventListener("change", (e) => {
-        state[id] = e.target.checked;
-        save();
-        row.classList.toggle("done", e.target.checked);
-        refresh();
-        if(e.target.checked) toast("Đã đánh dấu đạt ✓");
-      });
+      row.dataset.text = (text + " " + (note||"") + " " + (waived||"")).toLowerCase();
+      if (waived) {
+        // Mục CHỐT: không có checkbox toggle (đây là quyết định, không phải việc cần làm).
+        // Hiện dấu ✋ + lý do ngắn (nên trỏ về doc dự án đã ghi quyết định).
+        row.innerHTML = `
+          <span class="cb-waived" aria-hidden="true">✋</span>
+          <span class="item-body">
+            <span class="item-text"><span class="lvl lvl-waived">✋ CHỐT: KHÔNG SỬA</span><span class="lvl ${LVL[lvl].cls}">${LVL[lvl].badge}</span>${text}</span>
+            <span class="item-note">${waived}</span>
+          </span>`;
+      } else {
+        row.innerHTML = `
+          <input type="checkbox" class="cb" ${done?"checked":""} aria-label="Đánh dấu đạt" />
+          <span class="item-body">
+            <span class="item-text"><span class="lvl ${LVL[lvl].cls}">${LVL[lvl].badge}</span>${text}</span>
+            ${note?`<span class="item-note">xem <code>${note}</code></span>`:""}
+          </span>`;
+        row.querySelector(".cb").addEventListener("change", (e) => {
+          state[id] = e.target.checked;
+          save();
+          row.classList.toggle("done", e.target.checked);
+          refresh();
+          if(e.target.checked) toast("Đã đánh dấu đạt ✓");
+        });
+      }
       items.appendChild(row);
     });
     g.appendChild(items);
@@ -650,7 +673,8 @@ function refresh(){
       // mục "both" cũng được đếm vào chip Backend/Frontend cho khớp danh sách hiển thị
       if(gr === "both"){ rCounts.be++; rCounts.fe++; }
       counts[map[it[0]]]++;
-      if(state[idOf(gi,ii)]){ done++; gd++; }
+      // Waived = đã CHỐT (không sửa) ⇒ tính là đã giải quyết, không còn là finding mở.
+      if(state[idOf(gi,ii)] || REVIEW_WAIVED[idOf(gi,ii)]){ done++; gd++; }
     });
     const gEl = listEl.querySelector(`.group[data-gi="${gi}"]`);
     const pct = gt ? Math.round(gd/gt*100) : 0;
@@ -721,7 +745,7 @@ if(REVIEW_META.date){
   const s = document.querySelector(".page-sub");
   if(t) t.textContent = "Kết quả review — " + (REVIEW_META.scope || "full") + " · " + REVIEW_META.date;
   if(s) s.innerHTML = (REVIEW_META.note ? REVIEW_META.note + " · " : "") +
-    "Bản clone từ <b>template/checklist</b>. Mục đã tick = ĐẠT tại thời điểm review; mục chưa tick xem báo cáo finding kèm theo.";
+    "Bản clone từ <b>template/checklist</b>. Mục đã tick = ĐẠT tại thời điểm review; mục <b>✋ CHỐT: KHÔNG SỬA</b> = sai lệch đã chấp nhận có chủ đích (ghi ở doc dự án) — lần review sau khỏi cân nhắc lại; mục chưa tick còn lại xem báo cáo finding.";
 }
 build(); refresh(); applyFilter();
 </script>
