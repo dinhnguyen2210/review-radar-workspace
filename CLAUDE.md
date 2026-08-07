@@ -50,6 +50,6 @@ Details in `review-radar-backend/docs/SHARED-TYPES-STRATEGY.md`. Never hand-edit
 
 ## Cross-cutting traps (documented per-repo, easy to violate from the other side)
 
-- `Review.status` is `unanswered/answered/ignored`. Since backend `efdcf70` (2026-07-11) the `ListReviewsDto.status` filter matches the DB enum, so sending `status` as a query param is safe; the frontend still filters **client-side** for now (moving to server-side is an optional follow-up, not a bug).
+- `Review.status` is `unanswered/answered/ignored`. Since backend `efdcf70` (2026-07-11) the `ListReviewsDto.status` filter matches the DB enum. The frontend now filters **server-side**: it sends `status` as a query param (`src/lib/api/reviews.ts`) and includes it in the React Query key (`src/app/(dashboard)/reviews/page.tsx`) — the earlier client-side approach is gone.
 - There are two intentionally different `plan` enums (`OrgPlan` = `free/basic/pro` vs `BillingPlan` = `free/pro/business`) — do not merge them.
 - Facebook connections take a **post URL**, not a page; `pfbid...` share links are unparseable by design. Don't "fix" either side to accept them.
